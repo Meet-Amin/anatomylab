@@ -6,6 +6,8 @@
 
 Explore the body region by region, isolate systems, take cross-sections, pin notes, and talk to a tutor that can actually move the model.
 
+![AnatomyLab 3D anatomy atlas showing the full-body model, body systems panel, and study tools](docs/screenshots/atlas.png)
+
 ![React 19](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white)
 ![Three.js](https://img.shields.io/badge/Three.js-r187-000000?logo=three.js&logoColor=white)
 ![Vite 8](https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white)
@@ -43,6 +45,8 @@ Most anatomy viewers stop at "here is a model." AnatomyLab connects the model to
 - **Clinical connections** — key structures include short notes on related conditions (e.g., stroke, tachycardia, asthma) with direct links into comparisons.
 - **Simple controls** — drag to rotate, scroll/pinch to zoom, use Front/Back/Left/Right/Top/Oblique views, fullscreen, and one-click reset.
 
+![Brain structure detail view with labels, clinical connections, and explore deeper links](docs/screenshots/brain.png)
+
 ### 2. Study lab
 
 Open **Study lab** beside **Labels**. All four tabs share the same 3D viewport:
@@ -55,6 +59,8 @@ Open **Study lab** beside **Labels**. All four tabs share the same 3D viewport:
 | **Quiz** | Five-question multiple-choice rounds with instant feedback and explanations. Atlas quizzes work offline; topic-specific AI quizzes appear when configured. |
 
 Lesson completion and quiz scores persist in browser storage.
+
+![Study lab Motion tab showing the beating heart with 72 and 120 bpm comparison controls](docs/screenshots/study-lab.png)
 
 ### 3. Voice and AI tutor
 
@@ -90,6 +96,8 @@ Point at a text field to open the gesture keyboard, or at a color/section plane 
 ### 6. AnatomyLab spatial tutor demos
 
 Open `/?model=car` or `/?model=heart`.
+
+![AnatomyLab Spatial Tutor showing the Red Bull RB22 teaching model with labeled components](docs/screenshots/spatial-tutor.png)
 
 - **2026 Red Bull RB22-style F1 teaching model** — select components, ask “What does this do?”, say “Isolate the rear wing” or “Explode the car”, and use **See inside** to remove body panels and reveal the engine, gearbox, radiators, brakes, steering, battery, seat, and harness.
 - **Procedural human heart** — eight selectable groups including adjoining vessels and surface branches; valve leaflets move forward when highlighted.
