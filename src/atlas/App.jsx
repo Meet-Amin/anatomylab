@@ -1,0 +1,1088 @@
+import React, { useState, useEffect, useRef } from 'react'
+import { createRoot } from 'react-dom/client'
+import {
+  Activity,
+  ArrowLeft,
+  BookOpen,
+  Bookmark,
+  Box,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  CircleHelp,
+  Compass,
+  Eye,
+  EyeOff,
+  Focus,
+  Hand,
+  Layers,
+  LoaderCircle,
+  Maximize,
+  Minus,
+  Mouse,
+  MousePointer2,
+  NotebookPen,
+  PanelLeftClose,
+  PencilLine,
+  PersonStanding,
+  Plus,
+  RotateCcw,
+  RotateCw,
+  Ruler,
+  ScanLine,
+  Search,
+  Sparkles,
+  SlidersHorizontal,
+  Tags,
+  Trash2,
+  X,
+  Minimize,
+} from 'lucide-react'
+import '@fontsource-variable/inter'
+import { all, systems, loadAtlas } from './data'
+import { createViewer } from './viewer'
+import './atlas.css'
+import HandControls from './HandControls'
+import StudyLab, { Playback } from './StudyLab'
+import { animations } from './models'
+
+const defaults = {
+  id: 'body',
+  layers: all,
+  labels: true,
+  opacity: 100,
+  cut: 100,
+  axis: 0,
+  explode: 0,
+  tint: '',
+  tool: 'select',
+  pulse: 72,
+  speed: 1,
+  playing: false,
+  simulation: false,
+  target: null,
+  edits: {},
+}
+const cameras = ['Front', 'Back', 'Left', 'Right', 'Top', 'Oblique']
+const conditions = {
+  brain: [
+    'Ischemic stroke',
+    'A blocked artery interrupts blood flow to part of the brain. The effects depend on which brain region is deprived of oxygen.',
+  ],
+  frontal: [
+    'Frontal lobe injury',
+    'Damage can affect planning, judgment, speech or voluntary movement, depending on its location.',
+  ],
+  temporal: [
+    'Temporal lobe epilepsy',
+    'Seizures originating here can alter awareness or produce unusual sensations and memories.',
+  ],
+  parietal: [
+    'Spatial neglect',
+    'Injury to a parietal attention network can make a person unaware of objects on one side of space.',
+  ],
+  occipital: [
+    'Visual field loss',
+    'Injury to the visual cortex can cause loss of the opposite side of the visual field in both eyes.',
+  ],
+  cerebrum: [
+    'Alzheimer’s disease',
+    'Progressive loss of nerve cells affects memory and thinking. Changes often begin in networks that include the hippocampus.',
+  ],
+  heart: [
+    'Tachycardia',
+    'A fast heart rate can shorten filling time between beats. Compare the illustrative rhythm at 72 and 120 beats per minute.',
+  ],
+  lungs: [
+    'Asthma',
+    'Inflammation and tightening of airway muscles narrow the airways and can make breathing difficult.',
+  ],
+  liver: [
+    'Cirrhosis',
+    'Scarring changes liver architecture, impairs function and can obstruct blood flow through the liver.',
+  ],
+  kidneys: [
+    'Kidney stones',
+    'Minerals can form solid deposits in the urinary tract. A stone moving into a ureter can obstruct urine flow.',
+  ],
+  stomach: [
+    'Gastric ulcer',
+    'A sore forms in the stomach lining when its protective barrier is compromised.',
+  ],
+}
+
+function Icon({ icon: Icon, name, active, ...props }) {
+  return (
+    <button
+      type="button"
+      className={`icon ${active ? 'active' : ''}`}
+      aria-label={name}
+      title={name}
+      {...props}
+    >
+      <Icon />
+    </button>
+  )
+}
+function Range({ label, value, max = 100, min = 0, change, unit = '%' }) {
+  return (
+    <label className="range">
+      <span>
+        {label}
+        <b>
+          {Math.round(value)}
+          {unit}
+        </b>
+      </span>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        value={value}
+        onChange={(e) => change(Number(e.target.value))}
+        style={{ '--percent': `${((value - min) / (max - min)) * 100}%` }}
+      />
+    </label>
+  )
+}
+function useStored(key, initial) {
+  const [value, set] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('anatomylab-' + key)) ?? initial
+    } catch {
+      return initial
+    }
+  })
+  useEffect(() => {
+    try {
+      localStorage.setItem('anatomylab-' + key, JSON.stringify(value))
+    } catch {}
+  }, [key, value])
+  return [value, set]
+}
+function Logo() {
+  return (
+    <svg className="logo" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <path d="M20 1 36 10 20 19 4 10Z" fill="#51efdc" />
+      <path d="M4 15 20 24 36 15V22L20 31 4 22Z" fill="#20c5bc" />
+      <path d="M4 26 20 35 36 26V30L20 39 4 30Z" fill="#158b9f" />
+      <path d="M20 24V31L36 22V15Z" fill="#16a99f" />
+    </svg>
+  )
+}
+function LayersPanel({ state, patch, close }) {
+  const toggle = (k) =>
+    patch({
+      layers: state.layers.includes(k) ? state.layers.filter((x) => x !== k) : [...state.layers, k],
+    })
+  return (
+    <section className="panel layers">
+      <h2>
+        <Layers />
+        Body systems
+        <Icon icon={PanelLeftClose} name="Collapse systems" onClick={close} />
+      </h2>
+      <div className="system-list">
+        {all.map((k) => (
+          <div key={k} className={'system ' + (state.layers.includes(k) ? '' : 'off')}>
+            <button
+              className="system-name"
+              title={`Isolate ${systems[k].toLowerCase()} system`}
+              onClick={() =>
+                patch({ layers: state.layers.length === 1 && state.layers[0] === k ? all : [k] })
+              }
+            >
+              <img src={`/atlas/${k}.png`} alt="" />
+              {systems[k]}
+            </button>
+            <Icon
+              icon={state.layers.includes(k) ? Eye : EyeOff}
+              name={`${state.layers.includes(k) ? 'Hide' : 'Show'} ${systems[k].toLowerCase()} system`}
+              onClick={() => toggle(k)}
+            />
+          </div>
+        ))}
+      </div>
+      <div className="layer-foot">
+        <Range
+          label="Model opacity"
+          value={state.opacity}
+          min={10}
+          change={(opacity) => patch({ opacity })}
+        />
+        <button className="subtle" onClick={() => patch({ layers: all, opacity: 100 })}>
+          <RotateCcw />
+          Reset layers
+        </button>
+      </div>
+    </section>
+  )
+}
+function Detail({ nodes, node, go, state, patch, save, saved, addNote, close, showLab }) {
+  const [filter, setFilter] = useState('')
+  const [showParts, setShowParts] = useState(!node.children.length)
+  const disease = conditions[node.id]
+  const links = [...node.children, ...(node.links || [])]
+  const parts = node.parts.filter((p) => p.name.toLowerCase().includes(filter.toLowerCase()))
+  return (
+    <section className="panel detail">
+      <h2>
+        <Icon icon={ArrowLeft} name="Go up one level" onClick={() => go(node.parent)} />
+        Structure
+        <Icon icon={X} name="Close details" onClick={close} />
+      </h2>
+      <div className="detail-content">
+        <h1>{node.name}</h1>
+        <p>{node.text}</p>
+        <div className="actions">
+          <button className={'subtle ' + (saved ? 'chosen' : '')} onClick={save}>
+            <Bookmark />
+            {saved ? 'Saved' : 'Save'}
+          </button>
+          <button className="subtle" onClick={addNote}>
+            <PencilLine />
+            Add note
+          </button>
+        </div>
+        {state.simulation ? (
+          <Playback {...{ state, patch }} />
+        ) : (
+          animations[node.id] && (
+            <button className="subtle demo-link" onClick={() => showLab('Motion', node.id)}>
+              <Activity />
+              Play {animations[node.id].toLowerCase()}
+            </button>
+          )
+        )}
+        {links.length > 0 && (
+          <>
+            <h3>Explore deeper</h3>
+            {links.map((id) => (
+              <button className="row" key={id} onClick={() => go(id)}>
+                {nodes[id].name}
+                <ChevronRight />
+              </button>
+            ))}
+          </>
+        )}
+        {disease && (
+          <div className="condition">
+            <h3>
+              <Activity />
+              Clinical connection
+            </h3>
+            <strong>{disease[0]}</strong>
+            <p>{disease[1]}</p>
+            {['brain', 'lungs', 'heart'].includes(node.id) && (
+              <button
+                className="subtle"
+                onClick={() =>
+                  showLab('Motion', { brain: 'stroke', lungs: 'asthma', heart: 'heart' }[node.id])
+                }
+              >
+                Compare {disease[0].toLowerCase()}
+              </button>
+            )}
+          </div>
+        )}
+        {node.parts.length > 1 && (
+          <>
+            <button className="row parts-button" onClick={() => setShowParts(!showParts)}>
+              All parts ({node.parts.length}){showParts ? <ChevronDown /> : <ChevronRight />}
+            </button>
+            {showParts && (
+              <>
+                <input
+                  placeholder="Filter structures"
+                  value={filter}
+                  onChange={(e) => setFilter(e.target.value)}
+                />
+                {parts.map((p) => (
+                  <button className="row" key={p.id} onClick={() => go(p.id)}>
+                    {p.name}
+                    <ChevronRight />
+                  </button>
+                ))}
+              </>
+            )}
+          </>
+        )}
+      </div>
+    </section>
+  )
+}
+function App() {
+  const [atlas, setAtlas] = useState(null)
+  const [error, setError] = useState(false)
+  const [progress, setProgress] = useState(0)
+  const [state, setState] = useState(defaults)
+  const [panel, setPanel] = useState(() => (innerWidth > 800 ? 'layers' : ''))
+  const [tab, setTab] = useState('Tutor')
+  const [modal, setModal] = useState('')
+  const [query, setQuery] = useState('')
+  const [menu, setMenu] = useState('')
+  const [view, setView] = useState('Front')
+  const [notes, setNotes] = useStored('notes', [])
+  const [saved, setSaved] = useStored('saved', [])
+  const [note, setNote] = useState('')
+  const [point, setPoint] = useState(null)
+  const [editKey, setEditKey] = useState(null)
+  const [measure, setMeasure] = useState([])
+  const [full, setFull] = useState(false)
+  const host = useRef()
+  const viewer = useRef()
+  const pick = useRef()
+  const patch = (values) => setState((prev) => ({ ...prev, ...values }))
+  const nodes = atlas?.nodes
+  const node = nodes?.[state.id]
+  const body = state.id === 'body'
+  const path = []
+  for (let n = node; n; n = nodes[n.parent]) path.unshift(n)
+  function go(id, options = {}) {
+    if (!nodes?.[id]) return
+    const auto = !!(nodes[id].diagram && animations[id])
+    setState({ ...defaults, id, labels: state.labels, simulation: auto, playing: auto, ...options })
+    if (panel !== 'lab') setPanel(id === 'body' ? (innerWidth > 800 ? 'layers' : '') : 'detail')
+    else if (tab === 'Motion' && !options.simulation && !auto) setTab('Micro')
+    setModal('')
+    setMenu('')
+    setQuery('')
+    setMeasure([])
+    if (id === state.id) viewer.current?.orient()
+  }
+  function showLab(name, id) {
+    if (id) go(id, { simulation: true, playing: true, pulse: 72 })
+    setTab(name)
+    setPanel('lab')
+  }
+  function closeLab() {
+    patch({ focus: null })
+    setPanel(body ? (innerWidth > 800 ? 'layers' : '') : 'detail')
+  }
+  pick.current = (id, pt, part, local) => {
+    if (state.tool === 'measure') {
+      if (!node.diagram) setMeasure((m) => (m.length === 1 ? [...m, pt] : [pt]))
+    } else if (state.tool === 'pin') {
+      setPoint({ part, local })
+      setEditKey(null)
+      setNote('')
+      patch({ tool: 'select' })
+      open('Add note')
+    } else if (state.tool === 'edit') patch({ target: part })
+    else go(id)
+  }
+  const edit = state.edits[state.target] || {}
+  const adjust = (values) => patch({ edits: { ...state.edits, [state.target]: { ...edit, ...values } } })
+  function writeNote(existing) {
+    setPoint(existing?.point || null)
+    setEditKey(existing?.key || null)
+    setNote(existing?.text || '')
+    open(existing ? 'Edit note' : 'Add note')
+  }
+  function open(key) {
+    setMenu('')
+    setQuery('')
+    setModal(key)
+  }
+  function tool(key) {
+    setMenu('')
+    setMeasure([])
+    patch({ tool: key === state.tool ? 'select' : key, simulation: false, playing: false, target: null })
+  }
+  function reset() {
+    setState({ ...defaults, id: state.id })
+    setMeasure([])
+    setMenu('')
+    viewer.current?.orient()
+  }
+  const handActions = {
+    viewer: viewer.current,
+    modal,
+    guide: () => open('Gesture guide'),
+    back: () => {
+      if (modal) setModal('')
+      else if (menu) setMenu('')
+      else if (state.tool !== 'select') tool('select')
+      else if (node.parent) go(node.parent)
+    },
+    home: () => go('body'),
+    reset,
+    editing: state.tool === 'edit' && state.target,
+    move: (dx, dy) => {
+      const delta = viewer.current.partDelta(dx, dy)
+      setState((prev) => {
+        const part = prev.edits[prev.target] || {}
+        const shift = (axis) => Math.min(50, Math.max(-50, (part[axis] || 0) + delta[axis]))
+        return {
+          ...prev,
+          edits: {
+            ...prev.edits,
+            [prev.target]: { ...part, x: shift('x'), y: shift('y'), z: shift('z') },
+          },
+        }
+      })
+    },
+    spread: (delta) =>
+      setState((prev) => ({
+        ...prev,
+        simulation: false,
+        playing: false,
+        explode: Math.round(Math.min(100, Math.max(0, prev.explode + delta * 100))),
+      })),
+  }
+  useEffect(() => {
+    loadAtlas(setProgress)
+      .then((data) => {
+        viewer.current = createViewer(host.current, data, (...args) => pick.current(...args), setView)
+        setAtlas(data)
+        const id = location.hash.slice(1)
+        if (data.nodes[id]) {
+          const auto = !!(data.nodes[id].diagram && animations[id])
+          patch({ id, simulation: auto, playing: auto })
+          setPanel(id === 'body' ? 'layers' : 'detail')
+        }
+      })
+      .catch((e) => {
+        console.error(e)
+        setError(true)
+      })
+    const keys = (e) => {
+      if (e.key === 'Escape') {
+        setMenu('')
+        setModal('')
+        patch({ tool: 'select' })
+        if (!document.querySelector('.overlay,.popup,.tool-panel'))
+          setPanel((p) => (p === 'lab' ? '' : p))
+      }
+      if (
+        (e.key === '/' && !['INPUT', 'TEXTAREA'].includes(e.target.tagName)) ||
+        ((e.metaKey || e.ctrlKey) && e.key === 'k')
+      ) {
+        e.preventDefault()
+        open('Search')
+      }
+    }
+    const fullscreen = () => setFull(!!document.fullscreenElement)
+    document.addEventListener('keydown', keys)
+    document.addEventListener('fullscreenchange', fullscreen)
+    return () => {
+      viewer.current?.dispose()
+      document.removeEventListener('keydown', keys)
+      document.removeEventListener('fullscreenchange', fullscreen)
+    }
+  }, [])
+  useEffect(() => {
+    if (atlas) viewer.current.update(state)
+  }, [atlas, state, notes, measure])
+  useEffect(() => {
+    if (atlas)
+      history.replaceState(null, '', location.pathname + location.search + (body ? '' : '#' + state.id))
+  }, [atlas, state.id])
+  const results =
+    nodes && (modal === 'Library' || modal === 'Search')
+      ? Object.values(nodes).filter((n) => n.name.toLowerCase().includes(query.toLowerCase().trim()))
+      : []
+  const markers = node?.callouts ? Object.keys(node.callouts) : (node?.children ?? [])
+  const showTools = ['cut', 'edit', 'measure', 'pin'].includes(state.tool)
+  const chooseMenu = (key) => setMenu(menu === key ? '' : key)
+  const toggleSave = () =>
+    setSaved(saved.includes(state.id) ? saved.filter((id) => id !== state.id) : [state.id, ...saved])
+  const displayName = node?.name || 'Full body'
+  return (
+    <div
+      className="atlas"
+      onClick={(e) => {
+        if (!e.target.closest('.dropdown')) setMenu('')
+      }}
+    >
+      <header>
+        <button className="brand" onClick={() => go('body')}>
+          <Logo />
+          AnatomyLab
+        </button>
+        <nav>
+          <button className="selected" onClick={() => go('body')}>
+            <Compass />
+            Explore
+          </button>
+          <button onClick={() => open('Library')}>
+            <BookOpen />
+            Library
+          </button>
+          <button onClick={() => open('My notes')}>
+            <NotebookPen />
+            My notes
+          </button>
+        </nav>
+        <button className="search" aria-label="Search anatomy" onClick={() => open('Search')}>
+          <Search />
+          <span>Search anatomy...</span>
+          <kbd>⌘ K</kbd>
+        </button>
+        <div id="voice-control" />
+        <HandControls ready={!!atlas} actions={handActions} />
+        <Icon icon={Bookmark} name="Saved structures" onClick={() => open('Saved')} />
+        <i />
+        <Icon icon={CircleHelp} name="Help" onClick={() => open('Help')} />
+      </header>
+      <main className={panel ? 'has-panel' : ''}>
+        <div className="backdrop" />
+        <div className="stage" ref={host}>
+          {node?.diagram && <span className="diagram-scale">Illustration · Not to scale</span>}
+          <div className="ring">
+            <div />
+          </div>
+          {markers.map((id) => (
+            <div
+              data-node={id}
+              className="marker"
+              key={id}
+              onPointerEnter={() => viewer.current?.highlight(id)}
+              onPointerLeave={() => viewer.current?.highlight(null)}
+            >
+              <svg width="1" height="1">
+                <path />
+                <g onClick={() => go(id)}>
+                  <circle r="8" />
+                  <circle r="4" />
+                </g>
+              </svg>
+              <button onClick={() => go(id)}>{nodes[id].name}</button>
+            </div>
+          ))}
+          {notes
+            .filter((n) => n.id === state.id && n.point && state.labels)
+            .map((n) => (
+              <button
+                key={n.key}
+                data-part={n.point.part}
+                data-point={JSON.stringify(n.point.local)}
+                className="pin"
+                title={n.text}
+                onClick={() => writeNote(n)}
+              >
+                <PencilLine />
+              </button>
+            ))}
+          {state.tool === 'measure' && (
+            <>
+              {measure.map((pt, i) => (
+                <span className="endpoint" key={i} data-point={JSON.stringify(pt)} />
+              ))}
+              <svg className="tape">
+                <path className="distance" key={measure.length} />
+              </svg>
+            </>
+          )}
+          {!atlas && (
+            <div className="loading">
+              {error ? (
+                <>
+                  <p>Couldn’t load the 3D viewer.</p>
+                  <button className="subtle" onClick={() => location.reload()}>
+                    Retry
+                  </button>
+                </>
+              ) : (
+                <>
+                  <LoaderCircle />
+                  Loading anatomy · {Math.round(progress * 100)}%
+                </>
+              )}
+            </div>
+          )}
+          {atlas && !node.parts.some((p) => state.layers.includes(p.layer)) && (
+            <div className="loading">
+              No visible layers
+              <button className="subtle" onClick={() => patch({ layers: all })}>
+                Show all systems
+              </button>
+            </div>
+          )}
+        </div>
+        <div className="trail dropdown">
+          {!panel && <Icon icon={Layers} name="Show body systems" onClick={() => setPanel('layers')} />}
+          {!body && <Icon icon={ChevronLeft} name="Back" onClick={() => go(node.parent)} />}
+          <button className="location" onClick={() => chooseMenu('region')}>
+            <PersonStanding />
+            {displayName}
+            <ChevronDown />
+          </button>
+          {!body && (
+            <Icon
+              icon={panel === 'detail' ? Layers : BookOpen}
+              name={panel === 'detail' ? 'Body systems' : 'Show details'}
+              onClick={() => setPanel(panel === 'detail' ? 'layers' : 'detail')}
+            />
+          )}
+          {menu === 'region' && nodes && (
+            <div className="popup">
+              {[...new Set([...path.map((n) => n.id), ...nodes.body.children])].map((id) => (
+                <button key={id} onClick={() => go(id)}>
+                  {nodes[id].name}
+                  {id === state.id && <Check />}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        {panel && panel !== 'lab' && (
+          <aside>
+            {panel === 'layers' && (
+              <LayersPanel state={state} patch={patch} close={() => setPanel('')} />
+            )}
+            {panel === 'detail' && node && (
+              <Detail
+                key={node.id}
+                {...{ node, nodes, go, state, patch, showLab }}
+                saved={saved.includes(node.id)}
+                save={toggleSave}
+                addNote={() => writeNote()}
+                close={() => setPanel('')}
+              />
+            )}
+          </aside>
+        )}
+        {node && (
+          <StudyLab
+            {...{ tab, setTab, node, nodes, go, state, patch, reset, conditions, showLab }}
+            open={panel === 'lab'}
+            close={closeLab}
+            viewer={viewer.current}
+          />
+        )}
+        <button
+          className="study-launch floating"
+          aria-label="Study lab"
+          aria-pressed={panel === 'lab'}
+          disabled={!node}
+          onClick={() => (panel === 'lab' ? closeLab() : showLab('Tutor'))}
+        >
+          <Sparkles />
+          <span>Study lab</span>
+        </button>
+        <button
+          className="labels floating"
+          aria-pressed={state.labels}
+          onClick={() => patch({ labels: !state.labels })}
+        >
+          <Tags />
+          Labels
+          <span className="switch" />
+        </button>
+        <div className="tools">
+          <div className="floating stack">
+            <Icon
+              icon={MousePointer2}
+              name="Select"
+              active={state.tool === 'select'}
+              onClick={() => tool('select')}
+            />
+            <Icon icon={Hand} name="Pan" active={state.tool === 'pan'} onClick={() => tool('pan')} />
+            <i />
+            <Icon
+              icon={ScanLine}
+              name="Cross-section"
+              active={state.tool === 'cut' || state.cut !== 100}
+              onClick={() => tool('cut')}
+            />
+            <Icon
+              icon={Ruler}
+              name="Measure"
+              active={state.tool === 'measure'}
+              onClick={() => tool('measure')}
+            />
+            <Icon
+              icon={PencilLine}
+              name="Pin annotation"
+              active={state.tool === 'pin'}
+              onClick={() => tool('pin')}
+            />
+            <Icon
+              icon={SlidersHorizontal}
+              name="Edit model"
+              active={state.tool === 'edit'}
+              onClick={() => tool('edit')}
+            />
+          </div>
+          <div className="floating stack">
+            <Icon icon={Plus} name="Zoom in" onClick={() => viewer.current?.zoom(1.2)} />
+            <Icon icon={Minus} name="Zoom out" onClick={() => viewer.current?.zoom(1 / 1.2)} />
+            <i />
+            <Icon icon={Focus} name="Reset view" onClick={reset} />
+          </div>
+        </div>
+        {showTools && (
+          <section className="tool-panel panel">
+            <h2>
+              {
+                { cut: 'Cross-section', edit: 'Edit model', measure: 'Measure', pin: 'Pin annotation' }[
+                  state.tool
+                ]
+              }
+              <Icon icon={X} name="Close tool" onClick={() => tool('select')} />
+            </h2>
+            {state.tool === 'pin' && (
+              <>
+                <p>Select a point on the model to attach a note.</p>
+                <button
+                  className="subtle"
+                  onClick={() => {
+                    tool('select')
+                    writeNote()
+                  }}
+                >
+                  Write without a pin
+                </button>
+              </>
+            )}
+            {state.tool === 'cut' && (
+              <>
+                <select value={state.axis} onChange={(e) => patch({ axis: +e.target.value })}>
+                  {['Coronal', 'Sagittal', 'Axial'].map((x, i) => (
+                    <option value={i} key={x}>
+                      {x}
+                    </option>
+                  ))}
+                </select>
+                <Range label="Slice depth" value={state.cut} change={(cut) => patch({ cut })} />
+                <button className="subtle" onClick={() => patch({ cut: 100 })}>
+                  Restore section
+                </button>
+              </>
+            )}
+            {state.tool === 'edit' && (
+              <>
+                {state.target ? (
+                  <>
+                    <button className="row" onClick={() => patch({ target: null })}>
+                      <ChevronLeft />
+                      {nodes[state.target].name}
+                    </button>
+                    <Range
+                      label="Size"
+                      value={edit.scale ?? 100}
+                      min={20}
+                      max={200}
+                      change={(scale) => adjust({ scale })}
+                    />
+                    <Range
+                      label="Horizontal"
+                      value={edit.x ?? 0}
+                      min={-50}
+                      max={50}
+                      change={(x) => adjust({ x })}
+                    />
+                    <Range
+                      label="Vertical"
+                      value={edit.y ?? 0}
+                      min={-50}
+                      max={50}
+                      change={(y) => adjust({ y })}
+                    />
+                    <Range
+                      label="Rotation"
+                      value={edit.angle ?? 0}
+                      unit="°"
+                      min={-180}
+                      max={180}
+                      change={(angle) => adjust({ angle })}
+                    />
+                    <label>
+                      Part color
+                      <input
+                        type="color"
+                        value={edit.tint || '#38dfcd'}
+                        onChange={(e) => adjust({ tint: e.target.value })}
+                      />
+                    </label>
+                    <button
+                      className="subtle"
+                      onClick={() => patch({ edits: { ...state.edits, [state.target]: {} } })}
+                    >
+                      Restore part
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <p>
+                      Select a part on the model to move, resize or rotate it. Edits apply to this view.
+                    </p>
+                    <Range
+                      label="Separate parts"
+                      value={state.explode}
+                      change={(explode) => patch({ explode })}
+                    />
+                    <Range
+                      label="Opacity"
+                      min={10}
+                      value={state.opacity}
+                      change={(opacity) => patch({ opacity })}
+                    />
+                    <label>
+                      Structure color
+                      <input
+                        type="color"
+                        value={state.tint || '#38dfcd'}
+                        onChange={(e) => patch({ tint: e.target.value })}
+                      />
+                    </label>
+                    <button
+                      className="subtle"
+                      onClick={() => patch({ tint: '', explode: 0, opacity: 100, edits: {} })}
+                    >
+                      Restore model
+                    </button>
+                  </>
+                )}
+              </>
+            )}
+            {state.tool === 'measure' && (
+              <p>
+                {node?.diagram
+                  ? 'Measurements are available on life-size atlas structures only.'
+                  : measure.length < 2
+                    ? `Select ${measure.length ? 'a second' : 'a starting'} point on the model.`
+                    : `${(1000 * Math.hypot(...measure[0].map((n, i) => n - measure[1][i]))).toFixed(1)} mm · straight line`}
+              </p>
+            )}
+          </section>
+        )}
+        <div className="camera floating dropdown">
+          <Icon
+            icon={RotateCcw}
+            name="Rotate left"
+            onClick={() => viewer.current?.rotate(-Math.PI / 4)}
+          />
+          <i />
+          <button onClick={() => chooseMenu('camera')}>
+            <Box />
+            {view} view
+            <ChevronDown />
+          </button>
+          <i />
+          <Icon
+            icon={RotateCw}
+            name="Rotate right"
+            onClick={() => viewer.current?.rotate(Math.PI / 4)}
+          />
+          {menu === 'camera' && (
+            <div className="popup">
+              {cameras.map((c) => (
+                <button
+                  key={c}
+                  onClick={() => {
+                    viewer.current?.orient(c)
+                    setMenu('')
+                  }}
+                >
+                  {c} view{view === c && <Check />}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="hint">
+          <Mouse /> Drag to rotate <span>·</span> Scroll to zoom
+        </div>
+        <div className="fullscreen floating">
+          <Icon
+            icon={full ? Minimize : Maximize}
+            name="Fullscreen"
+            onClick={() => {
+              if (full) document.exitFullscreen()
+              else if (document.fullscreenEnabled && navigator.userActivation?.isActive)
+                document.documentElement.requestFullscreen().catch(() => open('Fullscreen'))
+              else open('Fullscreen')
+            }}
+          />
+        </div>
+      </main>
+      {modal && (
+        <div
+          className="overlay"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setModal('')
+          }}
+        >
+          <section role="dialog" aria-label={modal} className="panel dialog">
+            <h2>
+              {modal}
+              <Icon icon={X} name="Close" onClick={() => setModal('')} />
+            </h2>
+            {['Search', 'Library'].includes(modal) && (
+              <>
+                <input
+                  autoFocus
+                  placeholder="Search anatomy..."
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && results.length) go(results[0].id)
+                  }}
+                />
+                <p>
+                  {query
+                    ? `${results.length} results`
+                    : modal === 'Library'
+                      ? 'Regions and structures'
+                      : 'Explore structures'}
+                </p>
+                <div className="scroll-list">
+                  {(query
+                    ? results.slice(0, 150)
+                    : results.filter((n) => !n.component && !/^F(J|MA)\d/.test(n.id))
+                  ).map((n) => (
+                    <button className="row" key={n.id} onClick={() => go(n.id)}>
+                      {n.name}
+                      <small>{nodes[n.parent]?.name}</small>
+                      <ChevronRight />
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+            {modal === 'Saved' && (
+              <>
+                <button className="subtle" onClick={toggleSave}>
+                  <Bookmark />
+                  {saved.includes(state.id) ? 'Unsave' : 'Save'} {displayName}
+                </button>
+                {saved.map(
+                  (id) =>
+                    nodes?.[id] && (
+                      <button className="row" key={id} onClick={() => go(id)}>
+                        {nodes[id].name}
+                        <ChevronRight />
+                      </button>
+                    ),
+                )}
+              </>
+            )}
+            {modal === 'My notes' && (
+              <>
+                <button className="subtle" onClick={() => writeNote()}>
+                  <Plus />
+                  Add note to {displayName}
+                </button>
+                {!notes.length && <p>Notes on structures will appear here.</p>}
+                {notes.map((n) => (
+                  <article key={n.key}>
+                    <button onClick={() => go(n.id)}>
+                      {nodes?.[n.id]?.name}
+                      <p>{n.text}</p>
+                    </button>
+                    <Icon icon={PencilLine} name="Edit note" onClick={() => writeNote(n)} />
+                    <Icon
+                      icon={Trash2}
+                      name="Delete note"
+                      onClick={() => setNotes(notes.filter((t) => t.key !== n.key))}
+                    />
+                  </article>
+                ))}
+              </>
+            )}
+            {['Add note', 'Edit note'].includes(modal) && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  if (!note.trim()) return
+                  setNotes(
+                    editKey
+                      ? notes.map((n) => (n.key === editKey ? { ...n, text: note.trim() } : n))
+                      : [{ key: Date.now(), id: state.id, text: note.trim(), point }, ...notes],
+                  )
+                  if (point) patch({ labels: true })
+                  setNote('')
+                  open('My notes')
+                }}
+              >
+                <p>{editKey ? nodes?.[notes.find((n) => n.key === editKey)?.id]?.name : displayName}</p>
+                <textarea
+                  placeholder="Write your observation..."
+                  autoFocus
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                />
+                <button className="primary" disabled={!note.trim()}>
+                  Save note
+                </button>
+              </form>
+            )}
+            {modal === 'Fullscreen' && (
+              <p>
+                Your browser requires a direct click or tap on the fullscreen button to enter fullscreen.
+              </p>
+            )}
+            {modal === 'Gesture guide' && (
+              <>
+                <p>
+                  Turn on Hand tracking and allow camera access. Keep your hand inside the camera frame.
+                  Tracking runs locally.
+                </p>
+                <div className="hand-tips">
+                  <b>Point and hold</b>
+                  <span>
+                    Fill the ring to choose a structure, button or slider. Move away to select again.
+                  </span>
+                  <b>Fist + drag</b>
+                  <span>Rotate the model.</span>
+                  <b>Pinch + drag</b>
+                  <span>
+                    Pan, scroll a panel, or adjust a slider. In Edit model, move the selected part.
+                  </span>
+                  <b>Two pinches</b>
+                  <span>Move hands apart or together to zoom.</span>
+                  <b>Two open palms</b>
+                  <span>Separate or reassemble the parts.</span>
+                  <b>Hold V sign</b>
+                  <span>Go up one level or close a tool or dialog.</span>
+                  <b>Hold 3 fingers</b>
+                  <span>Raise index, middle and ring fingers to return to the full body.</span>
+                  <b>Hold one palm</b>
+                  <span>Reset the current view and edits.</span>
+                </div>
+                <p>
+                  Point at a text field to open the gesture keyboard. Point at a color or section plane
+                  to cycle through options. Lower your hands to pause.
+                </p>
+              </>
+            )}
+            {modal === 'Help' && (
+              <>
+                <h3>Explore the model</h3>
+                <button className="subtle" onClick={handActions.guide}>
+                  <Hand />
+                  Gesture guide
+                </button>
+                <p>
+                  Drag to rotate, pinch or scroll to zoom, and use the hand to pan. Select a label or the
+                  body itself to explore deeper. Try Head → Brain → Cerebrum → Frontal lobe.
+                </p>
+                <p>
+                  Select a system name to isolate it, or use its eye to toggle visibility. Use the
+                  location menu to return to a region. Press / to search.
+                </p>
+                <p>
+                  Notes and saved structures stay in this browser. Measurements are approximate; use the
+                  assembled model for scale. The heart rhythm demonstration illustrates rate only.
+                </p>
+                <h3>Model credits</h3>
+                <p>
+                  BodyParts3D © The Database Center for Life Science. Adult reference meshes adapted from
+                  versions 4.0 (CC BY 4.0) and 3.0 (CC BY-SA 2.1 Japan). Educational model with
+                  simplified geometry and approximate alignment.
+                </p>
+                <a href="/atlas/ATTRIBUTION.md" target="_blank" rel="noreferrer">
+                  Full credits and licenses ↗
+                </a>
+              </>
+            )}
+          </section>
+        </div>
+      )}
+    </div>
+  )
+}
+createRoot(document.getElementById('root')).render(<App />)

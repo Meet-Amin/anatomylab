@@ -1,0 +1,627 @@
+import React, { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { listen } from './listener'
+import {
+  Activity,
+  ArrowUp,
+  Brain,
+  Check,
+  ChevronRight,
+  GraduationCap,
+  Mic,
+  MicOff,
+  Microscope,
+  Pause,
+  Play,
+  Sparkles,
+  Volume2,
+  X,
+} from 'lucide-react'
+import { voice } from '../interaction'
+import { animations } from './models'
+import { askAI, command, findNode, localQuiz, paths } from './study'
+import './study.css'
+
+const tabs = { Tutor: Sparkles, Motion: Activity, Micro: Microscope, Quiz: GraduationCap }
+const speak = (text) => {
+  if (!window.speechSynthesis) return
+  speechSynthesis.cancel()
+  speechSynthesis.speak(new SpeechSynthesisUtterance(text))
+}
+
+export function Playback({ state, patch }) {
+  if (!state.simulation) return null
+  return (
+    <div className="playback">
+      <button className="subtle" onClick={() => patch({ playing: !state.playing })}>
+        {state.playing ? <Pause /> : <Play />}
+        {state.playing ? 'Pause' : 'Resume'} {animations[state.id].toLowerCase()}
+      </button>
+      {state.id === 'heart' && (
+        <div className="actions">
+          {[72, 120].map((pulse) => (
+            <button
+              key={pulse}
+              className={'subtle ' + (state.pulse === pulse ? 'chosen' : '')}
+              onClick={() => patch({ pulse, playing: true })}
+            >
+              {pulse} bpm
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="actions">
+        {[0.5, 1, 2].map((speed) => (
+          <button
+            key={speed}
+            className={'subtle ' + (state.speed === speed ? 'chosen' : '')}
+            onClick={() => patch({ speed })}
+          >
+            {speed}×
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+export default function StudyLab({
+  tab,
+  setTab,
+  close,
+  go,
+  node,
+  nodes,
+  state,
+  patch,
+  viewer,
+  reset,
+  conditions,
+  open,
+  showLab,
+}) {
+  const [ai, setAi] = useState(false)
+  const [status, setStatus] = useState('')
+  const [warning, setWarning] = useState('')
+  const [question, setQuestion] = useState('')
+  const [reply, setReply] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [quiz, setQuiz] = useState(null)
+  const [record, setRecord] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('anatomylab-study')) || { total: 0, right: 0 }
+    } catch {
+      return { total: 0, right: 0 }
+    }
+  })
+  const [visited, setVisited] = useState(() => {
+    try {
+      return new Set(JSON.parse(localStorage.getItem('anatomylab-lessons')))
+    } catch {
+      return new Set()
+    }
+  })
+  useEffect(() => {
+    if (!paths.some((path) => path.includes(node.id)) || visited.has(node.id)) return
+    const updated = new Set(visited).add(node.id)
+    setVisited(updated)
+    try {
+      localStorage.setItem('anatomylab-lessons', JSON.stringify([...updated]))
+    } catch {}
+  }, [node.id, visited])
+  const active = useRef()
+  const request = useRef()
+  const latest = useRef()
+  const content = useRef()
+  const links = [...node.children, ...(node.links || [])]
+  const context = `Current selection: ${node.name}. ${node.text} Explore: ${links.map((k) => nodes[k].name).join(', ')}. Parts: ${node.parts
+    .slice(0, 10)
+    .map((p) => p.name)
+    .join(', ')}. ${state.playing ? 'Playing ' + animations[node.id] : ''}`
+  const replyTopic = useRef(node.id)
+  const respond = (text) => {
+    replyTopic.current = latest.current.node.id
+    setReply(text)
+  }
+  const play = (id, fast = false) => go(id, { simulation: true, playing: true, pulse: fast ? 120 : 72 })
+  function stop(remember = false) {
+    if (remember === true) {
+      try {
+        localStorage.setItem('anatomylab-voice', 'off')
+      } catch {}
+    }
+    active.current?.abort()
+    active.current = null
+    setStatus('')
+    window.speechSynthesis?.cancel()
+  }
+  useEffect(() => {
+    let disposed = false
+    fetch('/api/status')
+      .then((r) => r.json())
+      .catch(() => ({ voice: false }))
+      .then(async (d) => {
+        if (disposed) return
+        setAi(d.voice)
+        try {
+          const pref = localStorage.getItem('anatomylab-voice')
+          if (pref === 'off') return
+          const allowed = await navigator.permissions?.query({ name: 'microphone' }).catch(() => null)
+          if (
+            !disposed &&
+            !active.current &&
+            localStorage.getItem('anatomylab-voice') !== 'off' &&
+            (allowed?.state === 'granted' || (!allowed && pref === 'on'))
+          )
+            microphone(d.voice)
+        } catch {}
+      })
+    window.addEventListener('pagehide', stop)
+    return () => {
+      stop()
+      request.current?.abort()
+      window.removeEventListener('pagehide', stop)
+    }
+  }, [])
+  useEffect(() => {
+    if (content.current) content.current.scrollTop = 0
+  }, [tab, node.id, open])
+  useEffect(() => {
+    if (node.id !== replyTopic.current) setReply('')
+  }, [node.id])
+  useEffect(() => {
+    if (!state.focus) return
+    const timeout = setTimeout(() => patch({ focus: null }), 3000)
+    return () => clearTimeout(timeout)
+  }, [state.focus, node.id])
+  function execute({ action, id, fast }) {
+    if (!nodes[id]) return false
+    switch (action) {
+      case 'show':
+        go(id, { focus: id })
+        break
+      case 'highlight':
+        if (nodes[id].parts.some((p) => node.parts.includes(p))) patch({ focus: id })
+        else go(id, { focus: id })
+        break
+      case 'play':
+        if (!animations[id]) return false
+        play(id, fast)
+        setTab('Motion')
+        break
+      case 'pause':
+        patch({ playing: false })
+        break
+      case 'rotate':
+        viewer.rotate(Math.PI / 4)
+        break
+      case 'separate':
+        patch({ explode: 75, simulation: false, playing: false })
+        break
+      case 'zoom in':
+        viewer.zoom(1.3)
+        break
+      case 'zoom out':
+        viewer.zoom(1 / 1.3)
+        break
+      case 'reset':
+        reset()
+        break
+      case 'back':
+        go(node.parent || 'body')
+        break
+      case 'quiz':
+        showLab('Quiz')
+        startQuiz(false, id)
+        break
+      default:
+        return false
+    }
+    return true
+  }
+  async function ask(text, spoken = false) {
+    const q = text.trim()
+    if (!q) return
+    if (
+      spoken &&
+      /^(stop listening|mute( microphone| mic| voice)?|turn off (voice|microphone))[.!?]?$/i.test(q)
+    )
+      return stop(true)
+    if (!spoken) setQuestion('')
+    if (active.current?.ask && status === 'Listening') {
+      active.current.ask(q)
+      return
+    }
+    const cmd = command(q, nodes, node.id)
+    const target = nodes[cmd.id]
+    let answer
+    if (cmd.action === 'explain') {
+      if (busy) return
+      execute({ ...cmd, action: 'highlight' })
+      const condition = conditions[target.id]
+      answer =
+        condition && /disease|condition|clinical|injury|disorder/i.test(q)
+          ? condition.join(' · ')
+          : `${target.name} — ${target.text}`
+      if (ai) {
+        setBusy(true)
+        const session = (request.current = new AbortController())
+        try {
+          answer = await askAI(context, q, false, session.signal)
+        } catch {
+          if (session.signal.aborted) return
+          answer = `Built-in overview: ${answer}`
+        } finally {
+          setBusy(false)
+        }
+      }
+    } else if (execute(cmd)) {
+      answer =
+        cmd.action === 'show' || cmd.action === 'highlight'
+          ? `${target.name} — ${target.text}`
+          : {
+              play: target.text,
+              pause: 'Animation paused.',
+              quiz: 'Your quiz is ready.',
+              back: 'Moved up one level.',
+              reset: 'View reset.',
+              separate: 'Parts separated.',
+              rotate: 'Rotated by 45 degrees.',
+            }[cmd.action] || 'Zoom adjusted.'
+    }
+    replyTopic.current =
+      cmd.action === 'show' ||
+      cmd.action === 'play' ||
+      (cmd.action === 'explain' && !target.parts.some((p) => node.parts.includes(p)))
+        ? target.id
+        : node.id
+    setReply(answer)
+    if (spoken && cmd.action === 'explain') active.current?.read?.(answer)
+  }
+  latest.current = { context, ask, execute, node }
+  async function microphone(useAI = ai) {
+    if (active.current) return stop(true)
+    setWarning('')
+    try {
+      localStorage.setItem('anatomylab-voice', 'on')
+    } catch {}
+    const session = (active.current = new AbortController())
+    const { signal } = session
+    const fail = (message) => {
+      if (signal.aborted) return
+      stop()
+      respond(message)
+      setWarning(message)
+    }
+    window.speechSynthesis?.cancel()
+    if (useAI) {
+      setStatus('Connecting')
+      try {
+        const link = await voice(
+          () => latest.current.context,
+          ({ action, target }) => {
+            const match = target ? findNode(target, nodes) : latest.current.node
+            return !!match && latest.current.execute({ action, id: match.id })
+          },
+          (text) => {
+            if (!signal.aborted) respond(text)
+          },
+          (label) => {
+            if (!signal.aborted) setStatus(label)
+          },
+          () => fail('Live voice disconnected. Try again or type a question.'),
+          { atlas: true, signal },
+        )
+        if (link && !signal.aborted) session.ask = link.ask
+      } catch {
+        fail('Could not connect. Check microphone permissions.')
+      }
+      return
+    }
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition
+    if (!Recognition)
+      return fail('This browser has no speech recognition. Try Chrome or type a command.')
+    session.read = listen(Recognition, signal, {
+      onText: (text) => latest.current.ask(text, true),
+      status: setStatus,
+      fail,
+    })
+  }
+  async function startQuiz(generate, id = node.id) {
+    let items = localQuiz(nodes, id)
+    let source = 'Atlas review'
+    if (generate) {
+      const session = (request.current = new AbortController())
+      setBusy(true)
+      try {
+        items = await askAI(context, 'Quiz me on this anatomy.', true, session.signal)
+        source = 'AI · ' + node.name
+      } catch {
+        if (session.signal.aborted) return
+        source = 'AI unavailable · Atlas review'
+      } finally {
+        setBusy(false)
+      }
+    }
+    setQuiz({ items, source, index: 0, score: 0, chosen: null })
+  }
+  const item = quiz?.items[quiz.index]
+  function answer(i) {
+    if (quiz.chosen !== null) return
+    const right = Number(i === item.correct)
+    setQuiz({ ...quiz, chosen: i, score: quiz.score + right })
+    const next = { total: record.total + 1, right: record.right + right }
+    setRecord(next)
+    try {
+      localStorage.setItem('anatomylab-study', JSON.stringify(next))
+    } catch {}
+  }
+  return (
+    <>
+      {createPortal(
+        <button
+          className="icon mic-toggle"
+          aria-pressed={!!status}
+          title={status ? `${status} · Mute microphone` : 'Enable continuous voice commands'}
+          aria-label={status ? 'Mute microphone' : 'Enable voice commands'}
+          onClick={() => microphone()}
+        >
+          {status ? <Mic /> : <MicOff />}
+          {status && <span>{status}</span>}
+        </button>,
+        document.getElementById('voice-control'),
+      )}
+      {warning && !open && (
+        <div role="alert" className="voice-warning panel">
+          {warning}
+          <button className="icon" aria-label="Dismiss" onClick={() => setWarning('')}>
+            <X />
+          </button>
+        </div>
+      )}
+      {open && (
+        <aside>
+          <section className="panel study-panel">
+            <h2>
+              <Sparkles />
+              Study lab
+              <button className="icon" aria-label="Close study lab" onClick={close}>
+                <X />
+              </button>
+            </h2>
+            <div className="study-tabs">
+              {Object.entries(tabs).map(([title, Icon]) => (
+                <button key={title} aria-pressed={title === tab} onClick={() => setTab(title)}>
+                  <Icon />
+                  {title}
+                </button>
+              ))}
+            </div>
+            {status && (
+              <button className="subtle live-mic" onClick={() => stop(true)}>
+                <MicOff />
+                {status} · Stop mic
+              </button>
+            )}
+            <div ref={content} className="study-content">
+              {tab === 'Tutor' && (
+                <>
+                  <div className="study-kicker">
+                    {ai ? 'AI tutor' : 'Built-in guide'} · {node.name}
+                  </div>
+                  <div className="response" aria-live="polite">
+                    {busy
+                      ? 'Thinking…'
+                      : reply ||
+                        'Choose a structure, then ask what it does. You can also tell me where to go.'}
+                    {reply && window.speechSynthesis && (
+                      <button
+                        className="icon"
+                        aria-label="Read aloud"
+                        onClick={() => (active.current?.read || speak)(reply)}
+                      >
+                        <Volume2 />
+                      </button>
+                    )}
+                  </div>
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      ask(question)
+                    }}
+                  >
+                    <textarea
+                      rows="2"
+                      placeholder="Ask about anatomy…"
+                      maxLength="800"
+                      value={question}
+                      onChange={(e) => setQuestion(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.shiftKey) {
+                          e.preventDefault()
+                          ask(question)
+                        }
+                      }}
+                    />
+                    <div className="actions">
+                      <button type="button" className="subtle" onClick={() => microphone()}>
+                        <Mic />
+                        {status ? 'Stop mic' : ai ? 'Live voice' : 'Speak'}
+                      </button>
+                      <button
+                        className="primary"
+                        disabled={busy || !question.trim()}
+                        aria-label="Ask tutor"
+                      >
+                        <ArrowUp />
+                      </button>
+                    </div>
+                  </form>
+                  <h3>Try asking</h3>
+                  {[
+                    'What does this do?',
+                    'Show me the brain',
+                    'Play blood flow',
+                    'Show a stroke',
+                    'Quiz me',
+                  ].map((q) => (
+                    <button className="row" key={q} onClick={() => ask(q)}>
+                      {q}
+                      <ChevronRight />
+                    </button>
+                  ))}
+                  {!ai && (
+                    <p>
+                      Using atlas explanations and browser voice commands. Live AI needs a server API
+                      key.
+                    </p>
+                  )}
+                </>
+              )}
+              {tab === 'Motion' && (
+                <>
+                  {state.simulation && (
+                    <>
+                      <div className="study-kicker">Now viewing</div>
+                      <h1>{animations[node.id]}</h1>
+                      <p>{node.id === 'heart' ? conditions.heart[1] : node.text}</p>
+                      <Playback {...{ state, patch }} />
+                    </>
+                  )}
+                  <h3>Living anatomy</h3>
+                  {Object.entries(animations).map(([id, name]) => (
+                    <button
+                      className={'row ' + (state.simulation && id === node.id ? 'current' : '')}
+                      key={id}
+                      onClick={() => play(id)}
+                    >
+                      {name}
+                      <Play />
+                    </button>
+                  ))}
+                  <p>
+                    Illustrative motion and disease comparisons. Playback speed changes the demonstration
+                    only.
+                  </p>
+                </>
+              )}
+              {tab === 'Micro' && (
+                <>
+                  <div className="study-kicker">
+                    {node.diagram ? 'Enlarged diagram' : 'Atlas'} · {node.name}
+                  </div>
+                  <p>{node.text}</p>
+                  <Playback {...{ state, patch }} />
+                  {paths.map((track, i) => (
+                    <React.Fragment key={i}>
+                      <h3>
+                        <Microscope />
+                        {['Neural pathway', 'Cardiac tissue', 'Airways'][i]} ·{' '}
+                        {track.filter((id) => visited.has(id)).length}/{track.length}
+                      </h3>
+                      {track.map((id) => (
+                        <button
+                          key={id}
+                          className={'row ' + (id === node.id ? 'current' : '')}
+                          onClick={() => go(id)}
+                        >
+                          {nodes[id].name}
+                          {visited.has(id) ? <Check /> : <ChevronRight />}
+                        </button>
+                      ))}
+                    </React.Fragment>
+                  ))}
+                </>
+              )}
+              {tab === 'Quiz' && (
+                <>
+                  <div className="study-kicker">
+                    Lifetime · {record.right} / {record.total} correct
+                  </div>
+                  {item ? (
+                    <>
+                      <p>
+                        {quiz.source} · {quiz.index + 1} / 5
+                      </p>
+                      <strong>{item.prompt}</strong>
+                      {item.options.map((opt, i) => (
+                        <button
+                          disabled={quiz.chosen !== null}
+                          key={i}
+                          className={
+                            'row ' +
+                            (quiz.chosen === null
+                              ? ''
+                              : i === item.correct
+                                ? 'right'
+                                : i === quiz.chosen
+                                  ? 'wrong'
+                                  : '')
+                          }
+                          onClick={() => answer(i)}
+                        >
+                          {opt}
+                          {quiz.chosen !== null && i === item.correct && <Check />}
+                        </button>
+                      ))}
+                      {quiz.chosen !== null && (
+                        <>
+                          <p>
+                            {quiz.chosen === item.correct ? 'Correct! ' : 'Not quite. '}
+                            {item.explanation}
+                          </p>
+                          {item.id && (
+                            <button className="row" onClick={() => go(item.id)}>
+                              View {nodes[item.id].name}
+                              <ChevronRight />
+                            </button>
+                          )}
+                          <button
+                            className="primary"
+                            onClick={() => setQuiz({ ...quiz, index: quiz.index + 1, chosen: null })}
+                          >
+                            {quiz.index === 4 ? 'See results' : 'Next question'}
+                          </button>
+                        </>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <h3>
+                        <Brain />
+                        {quiz ? `Score: ${quiz.score} / 5` : 'Test your knowledge'}
+                      </h3>
+                      <p>
+                        Five questions, with an explanation after every answer. Your progress stays in
+                        this browser.
+                      </p>
+                      <button className="primary" disabled={busy} onClick={() => startQuiz(false)}>
+                        {quiz ? 'Try again' : 'Start atlas quiz'}
+                      </button>
+                      {ai && (
+                        <button className="subtle" disabled={busy} onClick={() => startQuiz(true)}>
+                          {busy ? 'Generating…' : `AI quiz · ${node.name}`}
+                        </button>
+                      )}
+                    </>
+                  )}
+                </>
+              )}
+              {tab === 'Tutor' && links.length > 0 && (
+                <>
+                  <h3>Explore deeper</h3>
+                  {links.map((id) => (
+                    <button className="row" key={id} onClick={() => go(id)}>
+                      {nodes[id].name}
+                      <ChevronRight />
+                    </button>
+                  ))}
+                </>
+              )}
+            </div>
+          </section>
+        </aside>
+      )}
+    </>
+  )
+}
