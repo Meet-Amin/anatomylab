@@ -2,17 +2,6 @@
 // can move towards or away from the camera without changing gestures.
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
 const clamp = (x, min, max) => Math.max(min, Math.min(max, x))
-export const cues = [
-  ['point', 'Point', 'Select'],
-  ['grab', 'Pinch + drag', 'Move part'],
-  ['rotate', 'Fist + drag', 'Rotate'],
-  ['zoom', 'Two pinches', 'Zoom'],
-  ['spread', 'Two palms', 'Separate'],
-  ['isolate', 'Hold V sign', 'Isolate'],
-  ['remove', 'Hold 3 fingers', 'Remove'],
-  ['reset', 'Hold palm', 'Reset'],
-]
-
 export function pose(points, previous) {
   const palm = Math.max(1, distance(points[0], points[9]), distance(points[5], points[17]))
   const extended = [8, 12, 16, 20].map(
@@ -67,81 +56,6 @@ export function recognizer() {
     const anchor = a && (mode === 'rotate' || mode === 'reset' ? a.palm : a.tip)
     const span = b ? distance(a.palm, b.palm) : 0
     return { hands, mode, anchor, span, interrupted }
-  }
-}
-
-export function controller({ api, view, select, act, zoom, feedback, buttonAt }) {
-  const recognize = recognizer()
-  let session = {}
-  return (frames, time) => {
-    const { hands, mode, anchor, span, interrupted } = recognize(frames, time)
-    const [a] = hands
-    if (interrupted) session = {}
-    const button = mode === 'point' && buttonAt?.(a.tip)
-    const hit = mode === 'point' && !button ? api.pick(a.tip.x, a.tip.y) : null
-    const target = button || hit
-    if (session.mode !== mode || session.target !== target) {
-      session = { mode, target, anchor, span, start: time, zoom: view().zoom, spread: view().spread }
-      if (mode === 'grab') session.id = api.pick(anchor.x, anchor.y) || view().active
-    }
-    const age = time - session.start
-    let progress = 0,
-      message = a ? 'Ready' : 'Raise a hand to begin'
-    const hold = (delay, perform) => {
-      progress = Math.min(1, age / delay)
-      if (progress === 1 && !session.done) {
-        session.done = true
-        perform()
-      }
-    }
-    if (mode === 'point') {
-      message = button ? 'Hold to activate' : hit ? 'Selecting' : 'Point at a structure'
-      if (button) hold(1050, () => button.click())
-      else if (hit) hold(180, () => select(hit))
-      if (session.done) message = button ? 'Activated' : 'Selected'
-    } else if (mode === 'remove') {
-      message = view().active ? 'Hold to remove' : 'Select a part first'
-      if (view().active) hold(750, () => act({ action: 'remove', target_component: view().active }))
-      if (session.done) message = 'Removed · Select another part'
-    } else if (mode === 'reset' || mode === 'isolate') {
-      const reset = mode === 'reset'
-      message = reset ? 'Hold to reset' : 'Hold to isolate'
-      if (!reset && !view().active) message = 'Select a part first'
-      else
-        hold(reset ? 1300 : 680, () => {
-          const all = view().beforeIsolation != null
-          act({
-            action: reset ? 'reset_view' : 'isolate',
-            target_component: reset || all ? 'all' : view().active,
-          })
-        })
-      if (session.done) message = reset ? 'View reset' : 'Isolation toggled'
-    } else if (mode === 'rotate' || mode === 'grab') {
-      if (age >= 110) {
-        if (!session.ready) {
-          session.ready = true
-          if (mode === 'grab' && session.id) select(session.id)
-          session.anchor = anchor
-        }
-        const dx = anchor.x - session.anchor.x,
-          dy = anchor.y - session.anchor.y
-        if (mode === 'rotate') api.turn(dx, dy)
-        else api.move(session.id, dx, dy)
-        session.anchor = anchor
-      }
-      message = mode === 'rotate' ? 'Rotating' : view().active ? 'Moving selection' : 'Moving model'
-    } else if (mode === 'zoom' && age >= 90) {
-      const goal = clamp((session.zoom * span) / Math.max(session.span, 40), 0.55, 2.3)
-      zoom(goal - view().zoom)
-      message = `Zoom · ${Math.round(goal * 100)}%`
-    } else if (mode === 'spread' && age >= 100) {
-      let f = clamp(session.spread + (span - session.span) / Math.max(180, session.span * 0.85), 0, 1)
-      if (f < 0.045) f = 0
-      if (f !== view().spread)
-        act({ action: 'explode_layer', target_component: 'all', explode_factor: f })
-      message = `Separation · ${Math.round(f * 100)}%`
-    }
-    feedback({ hands, mode, message, progress, anchor })
   }
 }
 

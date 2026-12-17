@@ -1,6 +1,5 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { controller } from '../src/gestures.js'
 import { atlasMotion } from '../src/atlas/motion.js'
 
 // A synthetic palm with independently folded fingers, in display pixels.
@@ -17,76 +16,6 @@ function hand(shape, x = 300) {
   pts[4] = shape === 'pinch' ? { ...pts[8] } : { x: x - 80, y: 335 }
   return pts
 }
-function setup() {
-  let time = 0
-  const state = { zoom: 1, spread: 0, hidden: [] }
-  const moves = [],
-    actions = []
-  const step = controller({
-    api: {
-      pick: (x) => (x > 500 ? 'left_atrium' : 'aorta'),
-      move: (...args) => moves.push(args),
-      turn: (x, y) => moves.push(['turn', x, y]),
-    },
-    view: () => state,
-    select: (id) => (state.active = id),
-    zoom: (d) => (state.zoom += d),
-    act: (command) => {
-      actions.push(command.action)
-      if (command.action === 'explode_layer') state.spread = command.explode_factor
-    },
-    feedback: () => {},
-  })
-  const hold = (ms, ...frames) => {
-    for (let i = 0; i < ms; i += 50) step(frames, (time += 50))
-  }
-  return { hold, state, moves, actions }
-}
-test('a new pinch targets the part under the fingers; a held removal fires once', () => {
-  const { hold, state, actions } = setup()
-  hold(300, hand('point'))
-  assert.equal(state.active, 'aorta')
-  hold(350, hand('pinch', 700))
-  assert.equal(state.active, 'left_atrium')
-  hold(500, hand('three', 700))
-  assert.deepEqual(actions, [])
-  hold(1300, hand('three', 700))
-  assert.deepEqual(actions, ['remove'])
-})
-test('two pinches zoom without dragging on brief one-hand dropout', () => {
-  const { hold, state, moves } = setup()
-  hold(250, hand('pinch'), hand('pinch', 600))
-  hold(600, hand('pinch', 750), hand('pinch'))
-  assert.ok(Math.abs(state.zoom - 1.5) < 0.005)
-  hold(250, hand('pinch', 700))
-  assert.deepEqual(moves, [])
-})
-test('spreading palms stays separate from the one-shot palm reset', () => {
-  const { hold, state, actions } = setup()
-  hold(200, hand('open'), hand('open', 500))
-  hold(200, hand('open'), hand('open', 750))
-  assert.equal(state.spread, 1)
-  hold(1300, hand('open'))
-  assert.deepEqual(actions, ['explode_layer'])
-  hold(1200, hand('open'))
-  assert.deepEqual(actions, ['explode_layer', 'reset_view'])
-})
-test('point, drag selection, rotate, then isolate with a V sign', () => {
-  const { hold, state, moves, actions } = setup()
-  hold(300, hand('point'))
-  assert.equal(state.active, 'aorta')
-  hold(400)
-  hold(200, hand('pinch'))
-  // Measure total travel after landmark smoothing settles.
-  const travel = (id) => moves.filter(([target]) => target === id).reduce((sum, [, dx]) => sum + dx, 0)
-  hold(600, hand('pinch', 400))
-  assert.ok(Math.abs(travel('aorta') - 100) < 1)
-  hold(350, hand('fist'))
-  hold(600, hand('fist', 380))
-  assert.ok(Math.abs(travel('turn') - 80) < 5)
-  hold(1300, hand('v'))
-  assert.deepEqual(actions, ['isolate'])
-})
 
 function atlasControls() {
   const events = []

@@ -310,7 +310,7 @@ export default function StudyLab({
             if (!signal.aborted) setStatus(label)
           },
           () => fail('Live voice disconnected. Try again or type a question.'),
-          { atlas: true, signal },
+          { signal },
         )
         if (link && !signal.aborted) session.ask = link.ask
       } catch {

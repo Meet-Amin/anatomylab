@@ -2,7 +2,7 @@
 
 # AnatomyLab · 3D Anatomy Atlas
 
-**An interactive 3D human anatomy atlas — with a study lab, gesture control, and an AI spatial tutor.**
+**An interactive 3D human anatomy atlas — with a study lab, gesture control, and AI voice tutoring.**
 
 Explore the body region by region, isolate systems, take cross-sections, pin notes, and talk to a tutor that can actually move the model.
 
@@ -24,17 +24,7 @@ Most anatomy viewers stop at "here is a model." AnatomyLab connects the model to
 - **Study actively** — a built-in lab with a tutor, animated physiology, zoomed-in micro lessons, and scored quizzes with explanations.
 - **Control without touching** — hand tracking turns gestures into rotation, zoom, selection, and layer separation.
 - **Ask in plain language** — type or speak questions, and let the AI tutor navigate and demonstrate the model for you.
-- **Go beyond the desktop** — annotate, measure, edit parts, and place the spatial tutor models in AR on supported WebXR devices.
-
-## Two experiences, one codebase
-
-| Route | Experience | Highlights |
-| --- | --- | --- |
-| `/` | **AnatomyLab · 3D Anatomy Atlas** | Full-body atlas, body systems, Search/Library, Notes & bookmarks, Study lab, hand tracking, continuous voice commands |
-| `/?model=car` | **AnatomyLab · Spatial Tutor** | Procedural 2026 F1 car teaching model, exploded/cutaway views, AI tutoring, hand gestures, WebXR AR |
-| `/?model=heart` | **AnatomyLab · Spatial Tutor** | Procedural human heart with selectable groups, live voice tutoring, gestures, AR |
-
-> The spatial tutor models are simplified, original teaching illustrations — not manufacturer CAD or patient-specific anatomy.
+- **Go hands-on** — annotate structures, measure distances, and edit parts directly in 3D.
 
 ## Feature showcase
 
@@ -93,17 +83,6 @@ Point at a text field to open the gesture keyboard, or at a color/section plane 
 - **Edit model** — move, resize, rotate, and recolor meshes, or explode and recolor the whole model. Edits apply to the current view.
 - **Bookmarks** — save structures for quick return; notes and bookmarks persist in `localStorage`.
 
-### 6. AnatomyLab spatial tutor demos
-
-Open `/?model=car` or `/?model=heart`.
-
-![AnatomyLab Spatial Tutor showing the Red Bull RB22 teaching model with labeled components](docs/screenshots/spatial-tutor.png)
-
-- **2026 Red Bull RB22-style F1 teaching model** — select components, ask “What does this do?”, say “Isolate the rear wing” or “Explode the car”, and use **See inside** to remove body panels and reveal the engine, gearbox, radiators, brakes, steering, battery, seat, and harness.
-- **Procedural human heart** — eight selectable groups including adjoining vessels and surface branches; valve leaflets move forward when highlighted.
-- **Hand tracking** with a dedicated gesture set: point to select, pinch-drag to move a part, fist to rotate, two-hand pinch to zoom, open palms to pull layers apart, V sign to isolate, three fingers to remove, and palm hold to reset.
-- **AR** — on an HTTPS site with an immersive WebXR device supporting hit testing, choose **View in AR**, scan a flat surface, and tap to place; tap a part to select it. In immersive mode, hand gestures can use WebXR hand joints instead of the webcam.
-
 ## Quick start
 
 **Requirements:** Node **22.12+** and a browser with **WebGL 2** and **`DecompressionStream`**.
@@ -122,7 +101,7 @@ npm run build
 npm start
 ```
 
-The server uses `PORT` if set, otherwise `5173`. Serve over HTTPS on any device other than localhost (required for camera, microphone, and AR features).
+The server uses `PORT` if set, otherwise `5173`. Serve over HTTPS on any device other than localhost (required for camera and microphone features).
 
 ### Try it in 60 seconds
 
@@ -142,7 +121,7 @@ OPENAI_API_KEY=your_key_here
 
 Restart the dev server after changing `.env`. The key enables:
 
-- `POST /api/session` — OpenAI Realtime WebRTC session negotiation for AnatomyLab voice mode and atlas voice control.
+- `POST /api/session` — OpenAI Realtime WebRTC session negotiation for AnatomyLab voice control.
 - `POST /api/study` — Responses API-backed answers and topic-specific quizzes.
 - `GET /api/status` — reports whether voice is configured.
 
@@ -155,7 +134,7 @@ Without a key, the app still runs with local explanations, browser speech, all a
 | Layer | Tools |
 | --- | --- |
 | UI | React 19, Lucide icons, Inter variable font |
-| 3D | Three.js, `@react-three/fiber`, custom shaders and viewer |
+| 3D | Three.js, custom shaders and viewer |
 | Build | Vite 8 |
 | Server | Express 5, `dotenv` |
 | Hand tracking | MediaPipe Tasks Vision (`@mediapipe/tasks-vision`), local WASM and worker |
@@ -168,12 +147,8 @@ Without a key, the app still runs with local explanations, browser speech, all a
 ├── index.html
 ├── server.js              # Express server, Vite middleware, OpenAI proxy endpoints
 ├── src/
-│   ├── entry.js           # Routes between the atlas and spatial tutor demos
-│   ├── main.jsx           # Spatial tutor UI
-│   ├── Scene.jsx          # Spatial tutor 3D scene
-│   ├── car.js, heart.js   # Procedural teaching models
-│   ├── gestures.js        # Shared gesture state machine
-│   ├── interaction.js     # Voice and local tutor answers
+│   ├── gestures.js        # Hand landmark recognizer and tracking overlay
+│   ├── interaction.js     # Voice control and MediaPipe hand tracking
 │   ├── tracker.worker.js  # MediaPipe worker
 │   └── atlas/
 │       ├── App.jsx        # Atlas shell, panels, tools, dialogs
@@ -197,13 +172,12 @@ Without a key, the app still runs with local explanations, browser speech, all a
 node --test
 ```
 
-Covers the gesture state machine, continuous voice-listener behavior, study commands, micro-path integrity, and atlas quiz generation.
+Covers the atlas gesture controls, continuous voice-listener behavior, study commands, micro-path integrity, and atlas quiz generation.
 
 ## Data, attribution, and licenses
 
 - Anatomy geometry is adapted from **BodyParts3D**, © The Database Center for Life Science, licensed under **CC BY 4.0**.
 - Selected supplemental meshes derive from BodyParts3D 3.0 conversions and are distributed under **CC BY-SA 2.1 Japan**.
-- The F1 engine-cover artwork uses a cropped, recolored **Red Bull icon from Simple Icons**.
 - Earlier releases included female reference anatomy from HuBMAP/Human Reference Atlas (CC BY 4.0); those historical assets are not part of the current release.
 
 See [`public/atlas/ATTRIBUTION.md`](public/atlas/ATTRIBUTION.md) for full sources, modifications, and license details.

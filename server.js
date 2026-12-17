@@ -1,6 +1,5 @@
 import 'dotenv/config'
 import express from 'express'
-import { tool } from './src/parts.js'
 
 const app = express()
 app.use(express.text({ type: 'application/sdp' }))
@@ -97,7 +96,6 @@ app.post('/api/study', express.json({ limit: '10kb' }), async (req, res) => {
     res.sendStatus(502)
   }
 })
-const instructions = `You are AnatomyLab, a friendly and encouraging spatial science and engineering tutor. The learner explores a simplified 3D teaching model identified in the latest SYSTEM CONTEXT. Only use the listed components of that model. Speak in one to three natural sentences unless asked for detail. Use everyday analogies and relate your explanation to the current gesture, geometry and function. Never respond to tracking alone or mention the context, text, JSON or data channels. Resolve "this" using the current target; if unclear, ask them to point. Use manipulate_3d_model for requested changes and confirm only on success.`
 app.post('/api/session', async (req, res) => {
   if (!process.env.OPENAI_API_KEY) return res.sendStatus(503)
   if (!req.body?.startsWith('v=0')) return res.sendStatus(400)
@@ -108,15 +106,16 @@ app.post('/api/session', async (req, res) => {
     JSON.stringify({
       type: 'realtime',
       model: 'gpt-realtime',
-      instructions: req.query.atlas === '1' ? studyInstructions : instructions,
-      tools: [req.query.atlas === '1' ? studyTool : tool],
+      instructions: studyInstructions,
+      tools: [studyTool],
       audio: {
         input: {
           turn_detection: {
             type: 'server_vad',
             create_response: false,
             interrupt_response: true,
-            ...(req.query.atlas === '1' ? { silence_duration_ms: 320, prefix_padding_ms: 250 } : {}),
+            silence_duration_ms: 320,
+            prefix_padding_ms: 250,
           },
         },
         output: { voice: 'marin' },

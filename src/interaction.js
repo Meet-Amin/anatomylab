@@ -1,74 +1,5 @@
-import { parts, ids, isCar } from './parts'
-
-export function localAnswer(text, view, act) {
-  const q = text.toLowerCase().replaceAll('_', ' ')
-  const named =
-    ids.find((id) =>
-      parts[id][0]
-        .toLowerCase()
-        .split(' & ')
-        .some((name) => q.includes(name.replace(/s$/, ''))),
-    ) ||
-    (isCar && /v6|engine|motor/.test(q) ? 'engine' : null) ||
-    (isCar && /steering/.test(q) ? 'steering' : null) ||
-    (isCar && /cooling/.test(q) ? 'radiators' : null) ||
-    (isCar && /battery/.test(q) ? 'battery' : null) ||
-    (isCar
-      ? /tyre|tire/.test(q)
-        ? 'wheels'
-        : /wing/.test(q)
-          ? 'front_wing'
-          : null
-      : q.includes('valve')
-        ? 'aortic_valve'
-        : q.includes('aort')
-          ? 'aorta'
-          : q.includes('pulmonary')
-            ? 'pulmonary_artery'
-            : null)
-  if (/^(please )?(remove|hide|take off)\b/.test(q)) {
-    const id = named || view.active
-    if (!id) return 'Select a part or tell me which one to remove.'
-    act({ action: 'remove', target_component: id })
-    return `Removed: ${parts[id][0]}. Select another part or choose Show all.`
-  }
-  if (/^(restore|show) all/.test(q)) {
-    act({ action: 'highlight', target_component: 'all' })
-    return 'All parts are visible again.'
-  }
-  const target =
-    named || (/what|this|it\b|that|isolate|rotate|highlight|explain/.test(q) ? view.active : null)
-  const action = /reset|reassemble|put .*back/.test(q)
-    ? 'reset_view'
-    : /explode|pull apart|separate/.test(q)
-      ? 'explode_layer'
-      : /isolate|show only/.test(q)
-        ? 'isolate'
-        : /rotate|turn to/.test(q)
-          ? 'rotate_to'
-          : target
-            ? 'highlight'
-            : null
-  if (action) {
-    const id = action === 'reset_view' || (action === 'explode_layer' && !named) ? 'all' : target
-    if (!id) return 'Which part should I focus on? Select one or name it here.'
-    act({ action, target_component: id })
-    if (action === 'reset_view') return 'The model is back in its starting position.'
-    if (isCar && action === 'explode_layer')
-      return 'The parts are separated. Notice how the suspension connects the wheels to the chassis.'
-    if (action === 'explode_layer')
-      return 'I’ve separated the structures. Look at how the aortic valve sits between the left ventricle and the aorta.'
-    return parts[id][3]
-  }
-  if (isCar)
-    return 'This is a simplified 2026 Red Bull RB22. Select a part and ask what it does, or try “Isolate the rear wing.”'
-  if (/blood|heart|flow|pump/.test(q))
-    return 'The right side sends blood to the lungs for oxygen. The left side then pumps it out to your body through the aorta.'
-  return 'Select a structure and ask what it does, or try “Isolate the aortic valve.”'
-}
-
-export async function voice(context, act, reply, status, fail, { atlas = false, signal } = {}) {
-  if (!atlas && !(await (await fetch('/api/status')).json()).voice) return fail('key')
+export async function voice(context, act, reply, status, fail, { signal } = {}) {
+  if (!(await (await fetch('/api/status')).json()).voice) return fail('key')
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: { echoCancellation: true, noiseSuppression: true },
   })
@@ -172,7 +103,7 @@ export async function voice(context, act, reply, status, fail, { atlas = false, 
   try {
     const offer = await pc.createOffer()
     await pc.setLocalDescription(offer)
-    const res = await fetch(atlas ? '/api/session?atlas=1' : '/api/session', {
+    const res = await fetch('/api/session', {
       signal,
       method: 'POST',
       headers: { 'Content-Type': 'application/sdp' },
