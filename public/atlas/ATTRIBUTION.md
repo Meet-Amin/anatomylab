@@ -1,5 +1,7 @@
 # Anatomy data attribution
 
+The homepage brain illustration (`brain.webp`) is a cropped lateral rendering of the adapted BodyParts3D atlas described below.
+
 BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International.
 
 - License: https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html (updated 2025-02-27)

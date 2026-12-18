@@ -15,7 +15,7 @@ import {
   Microscope,
   Pause,
   Play,
-  Sparkles,
+  MessageCircle,
   Volume2,
   X,
 } from 'lucide-react'
@@ -26,7 +26,7 @@ import { Button, Card, IconButton, Textarea, enterPanel, enterContent } from '..
 import NumberTicker from '../ui/NumberTicker'
 import './study.css'
 
-const tabs = { Tutor: Sparkles, Motion: Activity, Micro: Microscope, Quiz: GraduationCap }
+const tabs = { Tutor: MessageCircle, Motion: Activity, Micro: Microscope, Quiz: GraduationCap }
 const speak = (text) => {
   if (!window.speechSynthesis) return
   speechSynthesis.cancel()
@@ -348,7 +348,7 @@ export default function StudyLab({
         setBusy(false)
       }
     }
-    setQuiz({ items, source, index: 0, score: 0, chosen: null })
+    setQuiz({ items, source, index: 0, score: 0, chosen: null, answers: [] })
   }
   const item = quiz?.items[quiz.index]
   const nextQuestion = useRef()
@@ -359,7 +359,7 @@ export default function StudyLab({
   function answer(i) {
     if (quiz.chosen !== null) return
     const right = Number(i === item.correct)
-    setQuiz({ ...quiz, chosen: i, score: quiz.score + right })
+    setQuiz({ ...quiz, chosen: i, score: quiz.score + right, answers: [...quiz.answers, i] })
     const next = { total: record.total + 1, right: record.right + right }
     setRecord(next)
     try {
@@ -390,12 +390,16 @@ export default function StudyLab({
         </div>
       )}
       {open && (
-        <aside>
+        <aside className={tab === 'Quiz' ? 'assessment' : ''}>
           <section className="panel study-panel" ref={enterPanel}>
             <h2>
-              <Sparkles />
-              Study lab
-              <IconButton icon={X} name="Close study lab" onClick={close} />
+              <GraduationCap />
+              {tab === 'Quiz' ? 'Practice quiz' : 'Study lab'}
+              <IconButton
+                icon={X}
+                name={tab === 'Quiz' ? 'Exit quiz' : 'Close study lab'}
+                onClick={close}
+              />
             </h2>
             <div className="study-tabs" role="group" aria-label="Study modes">
               {Object.entries(tabs).map(([title, Icon]) => (
@@ -565,33 +569,7 @@ export default function StudyLab({
                   )}
                   {item ? (
                     <>
-                      <div className="quiz-step">
-                        {quiz.source} <span>{quiz.index + 1} / 5</span>
-                      </div>
-                      <progress aria-label="Quiz question" value={quiz.index + 1} max="5" />
-                      <strong>{item.prompt}</strong>
-                      {item.options.map((opt, i) => (
-                        <button
-                          disabled={quiz.chosen !== null}
-                          key={i}
-                          className={
-                            'row answer ' +
-                            (quiz.chosen === null
-                              ? ''
-                              : i === item.correct
-                                ? 'right'
-                                : i === quiz.chosen
-                                  ? 'wrong'
-                                  : '')
-                          }
-                          onClick={() => answer(i)}
-                        >
-                          <span>{'ABCD'[i]}</span>
-                          {opt}
-                          {quiz.chosen !== null && i === item.correct && <Check />}
-                          {quiz.chosen === i && i !== item.correct && <X />}
-                        </button>
-                      ))}
+                      <Question quiz={quiz} item={item} answer={answer} />
                       {quiz.chosen !== null && (
                         <>
                           <Card className="feedback" role="status" ref={enterContent}>
@@ -604,10 +582,19 @@ export default function StudyLab({
                                 <CircleX /> Not quite
                               </h3>
                             )}
+                            {quiz.chosen !== item.correct && (
+                              <p>Correct answer: {item.options[item.correct]}</p>
+                            )}
                             <p>{item.explanation}</p>
                           </Card>
                           {item.id && (
-                            <button className="row" onClick={() => go(item.id)}>
+                            <button
+                              className="row"
+                              onClick={() => {
+                                go(item.id)
+                                setTab('Tutor')
+                              }}
+                            >
                               View {nodes[item.id].name}
                               <ChevronRight />
                             </button>
@@ -639,10 +626,27 @@ export default function StudyLab({
                           <Brain /> Test your knowledge
                         </h3>
                       )}
-                      <p>
-                        Five questions, with an explanation after every answer. Your progress stays
-                        in this browser.
-                      </p>
+                      {quiz && quiz.score < quiz.items.length ? (
+                        <section className="review">
+                          <h3>Review missed questions</h3>
+                          {quiz.items.map(
+                            (q, i) =>
+                              quiz.answers[i] !== q.correct && (
+                                <details key={i}>
+                                  <summary>{q.prompt}</summary>
+                                  <p>Your answer: {q.options[quiz.answers[i]]}</p>
+                                  <strong>Correct answer: {q.options[q.correct]}</strong>
+                                  <p>{q.explanation}</p>
+                                </details>
+                              ),
+                          )}
+                        </section>
+                      ) : (
+                        <p>
+                          Five questions, with an explanation after every answer. Your progress
+                          stays in this browser.
+                        </p>
+                      )}
                       <Button disabled={busy} onClick={() => startQuiz(false)}>
                         {quiz ? 'Try again' : 'Start atlas quiz'}
                       </Button>
@@ -669,6 +673,52 @@ export default function StudyLab({
             </div>
           </section>
         </aside>
+      )}
+    </>
+  )
+}
+
+function Question({ quiz, item, answer }) {
+  const [choice, select] = useState(quiz.chosen)
+  const heading = useRef()
+  useEffect(() => {
+    heading.current.focus()
+  }, [])
+  const checked = quiz.chosen !== null
+  return (
+    <>
+      <div className="quiz-step">
+        {quiz.source}
+        <span>
+          Question {quiz.index + 1} of {quiz.items.length}
+        </span>
+      </div>
+      <progress aria-label="Quiz question" value={quiz.index + 1} max={quiz.items.length} />
+      <h1 tabIndex={-1} ref={heading}>
+        {item.prompt}
+      </h1>
+      {item.options.map((opt, i) => {
+        const correct = checked && i === item.correct
+        const wrong = checked && i === quiz.chosen && !correct
+        return (
+          <button
+            key={i}
+            disabled={checked}
+            aria-pressed={i === choice}
+            className={'row answer ' + (correct ? 'right' : wrong ? 'wrong' : '')}
+            onClick={() => select(i)}
+          >
+            <span>{'ABCD'[i]}</span>
+            {opt}
+            {correct && <Check />}
+            {wrong && <X />}
+          </button>
+        )
+      })}
+      {!checked && (
+        <Button disabled={choice === null} onClick={() => answer(choice)}>
+          Check answer
+        </Button>
       )}
     </>
   )

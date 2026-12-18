@@ -21,20 +21,29 @@ const layers = {
   endocrine: 'nervous',
 }
 
-export async function loadAtlas(progress) {
-  const get = async (file) => {
-    const r = await fetch(`/atlas/${file}`)
-    if (!r.ok) throw Error(file)
-    return r
-  }
+async function get(file) {
+  const r = await fetch(`/atlas/${file}`)
+  if (!r.ok) throw Error(file)
+  return r
+}
+let index
+export function loadIndex() {
   const json = async (file) => (await get(file)).json()
-  const [{ parts, concepts }, extra, shading] = await Promise.all([
-    json('atlas.json'),
-    json('supplement.json'),
+  index ??= Promise.all([json('atlas.json'), json('supplement.json')]).then(
+    ([{ parts, concepts }, extra]) => {
+      const raw = parts.concat(extra)
+      return { raw, ...buildTree(raw, concepts) }
+    },
+  )
+  return index
+}
+export async function loadAtlas(progress) {
+  const [{ raw, parts, nodes }, shading] = await Promise.all([
+    loadIndex(),
     get('shading.bin').then((r) => r.arrayBuffer()),
   ])
   let offset = 0
-  for (const p of parts.concat(extra)) {
+  for (const p of raw) {
     p.occlusion = new Uint8Array(shading, offset, p.vertexCount)
     offset += p.vertexCount
   }
@@ -52,7 +61,7 @@ export async function loadAtlas(progress) {
       return unpacked
     }),
   )
-  return { ...buildTree(parts.concat(extra), concepts), buffers }
+  return { parts, nodes, buffers }
 }
 
 export function buildTree(raw, concepts) {
@@ -102,11 +111,27 @@ export function buildTree(raw, concepts) {
   )
   const regions = [
     ['head', 'Head', 'The skull protects the brain and supports the eyes, nose and jaws.'],
-    ['chest', 'Chest', 'The thorax houses the heart and lungs, enclosed by the ribs and diaphragm.'],
-    ['arms', 'Upper limbs', 'The shoulders, arms, forearms and hands work together to reach and grasp.'],
-    ['abdomen', 'Abdomen', 'The abdominal cavity contains much of the digestive tract and the kidneys.'],
+    [
+      'chest',
+      'Chest',
+      'The thorax houses the heart and lungs, enclosed by the ribs and diaphragm.',
+    ],
+    [
+      'arms',
+      'Upper limbs',
+      'The shoulders, arms, forearms and hands work together to reach and grasp.',
+    ],
+    [
+      'abdomen',
+      'Abdomen',
+      'The abdominal cavity contains much of the digestive tract and the kidneys.',
+    ],
     ['pelvis', 'Pelvis', 'The pelvic girdle transfers weight from the spine to the lower limbs.'],
-    ['legs', 'Lower limbs', 'The thighs, legs and feet support body weight and provide propulsion.'],
+    [
+      'legs',
+      'Lower limbs',
+      'The thighs, legs and feet support body weight and provide propulsion.',
+    ],
   ]
   for (const [id, name, text] of regions) group(id, name, 'body', (p) => p.region === id, text)
   const named = (re) => (p) => re.test(p.name)
@@ -154,7 +179,11 @@ export function buildTree(raw, concepts) {
       'Parietal',
       'Integrates touch and spatial information to help locate the body in space.',
     ],
-    ['temporal', 'Temporal', 'Supports hearing, language comprehension and the formation of memories.'],
+    [
+      'temporal',
+      'Temporal',
+      'Supports hearing, language comprehension and the formation of memories.',
+    ],
     [
       'occipital',
       'Occipital',

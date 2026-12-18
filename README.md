@@ -8,7 +8,7 @@ Isolate a body system, slice through a structure, or ask the tutor to show how i
 
 [Quick start](#quick-start) · [Feature showcase](#feature-showcase) · [How it works](#how-it-works)
 
-![AnatomyLab 3D anatomy atlas showing the full-body model, body systems panel, and study tools](docs/screenshots/atlas.png)
+![AnatomyLab homepage with an annotated brain and body system shortcuts](docs/screenshots/home.png)
 
 ![React 19](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white)
 ![Three.js](https://img.shields.io/badge/Three.js-r187-000000?logo=three.js&logoColor=white)
@@ -35,6 +35,10 @@ Open **[localhost:5173](http://localhost:5173)**. The atlas, study exercises, ha
 
 ### 1. Explore the atlas
 
+![Full-body model with body systems, structure labels, and 3D tools](docs/screenshots/atlas.png)
+
+Open **Explore** for the full body, or browse **Library** by system, region, structure, or microscopic pathway. **My learning** collects recent structures, bookmarks, notes, and practice results on this device.
+
 - **2,248 meshes** across **eight body systems** (muscular, skeletal, nervous, circulatory, respiratory, digestive, urinary, lymphatic), with system isolation, per-system visibility, opacity control, and layer labels.
 - **Search and Library** — press `/` or `Ctrl/⌘ + K` to search 2,342 atlas entries. Use ↑ and ↓ to navigate, then Enter to open a result. Copy the URL to share a structure.
 - **Clinical connections** — key structures include short notes on related conditions (e.g., stroke, tachycardia, asthma) with direct links into comparisons.
@@ -46,20 +50,24 @@ Open **[localhost:5173](http://localhost:5173)**. The atlas, study exercises, ha
 
 ### 2. Study lab
 
-Open **Study lab** beside **Labels**. All four tabs share the same 3D viewport:
+Open **Study lab** beside **Labels**. Tutor, Motion, and Micro share the 3D viewport. Quiz switches to a focused reading layout.
 
 | Tab | What it does |
 | --- | --- |
 | **Tutor** | Ask “What does this do?” about the current selection, or give commands like “Show me the brain”, “Play blood flow”, or “Quiz me”. The built-in guide reads from the atlas. Browser speech recognition may use an online service. |
 | **Motion** | Play, pause, and slow down illustrative animations: heartbeat (compare **72 vs 120 bpm**), breathing, blood circulation, neural impulse, asthma, and ischemic stroke. |
 | **Micro** | Follow guided micro-scale pathways — brain to DNA, heart muscle to cardiomyocyte, lungs to alveoli — with enlarged schematic diagrams. |
-| **Quiz** | Five-question multiple-choice rounds with instant feedback and explanations. Atlas quizzes work offline; topic-specific AI quizzes appear when configured. |
+| **Quiz** | Choose and check each answer, read the explanation, and review missed questions at the end. Atlas quizzes use local data; topic-specific AI quizzes appear when configured. |
 
 Lesson completion and quiz scores persist in browser storage.
 
 | Motion · heartbeat comparison | Micro · neural pathway |
 | --- | --- |
 | ![Heartbeat controls for 72 and 120 bpm](docs/screenshots/study-lab.png) | ![Enlarged neuron and progress through the neural pathway](docs/screenshots/neuron.png) |
+
+| Browse by region | Practice quiz |
+| --- | --- |
+| ![Anatomy library organized by body region](docs/screenshots/library.png) | ![Five-question practice quiz](docs/screenshots/quiz.png) |
 
 ### 3. Voice and AI tutor
 
@@ -93,6 +101,8 @@ Point at a text field to open the gesture keyboard, or at a color/section plane 
 - **Bookmarks** — save structures for quick return; notes and bookmarks persist in `localStorage`.
 
 ## How it works
+
+- **Progressive loading:** The homepage uses a small WebP rendering from the atlas. Library browsing and search fetch the anatomical index; the geometry downloads only when entering the 3D workspace.
 
 - **3D rendering:** The browser decompresses 16 geometry chunks and builds a searchable hierarchy. Three.js renders on demand when the view changes, skips fine geometry while orbiting large assemblies, and restores it when the camera settles.
 - **Hands-free interaction:** A MediaPipe worker tracks hand landmarks. The application maps gestures to the same native controls used by a mouse or keyboard. A dwell lock prevents selecting a second structure when the view changes under the pointer.
@@ -150,6 +160,8 @@ Without a key, the app still runs with local explanations, browser speech, all a
 │   ├── tracker.worker.js  # MediaPipe worker
 │   └── atlas/
 │       ├── App.jsx        # Atlas shell, panels, tools, dialogs
+│       ├── LearningPages.jsx # Home, library, study and personal learning
+│       ├── editorial.css  # Reading and workspace themes
 │       ├── StructureSearch.jsx # Ranked search and keyboard navigation
 │       ├── viewer.js      # Three.js atlas viewer and shaders
 │       ├── data.js        # Atlas loading and hierarchy construction

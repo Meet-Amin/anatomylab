@@ -12,10 +12,10 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleHelp,
-  Compass,
   Eye,
   EyeOff,
   Focus,
+  Scan,
   Hand,
   Layers,
   LoaderCircle,
@@ -33,7 +33,8 @@ import {
   Ruler,
   ScanLine,
   Search,
-  Sparkles,
+  GraduationCap,
+  Menu,
   SlidersHorizontal,
   Tags,
   Trash2,
@@ -41,13 +42,15 @@ import {
   Minimize,
 } from 'lucide-react'
 import '@fontsource-variable/inter'
-import { all, systems, loadAtlas } from './data'
+import { all, systems, loadAtlas, loadIndex } from './data'
+import LearningPages from './LearningPages'
 import { createViewer } from './viewer'
 import './atlas.css'
 import HandControls from './HandControls'
 import StudyLab, { Playback } from './StudyLab'
 import { animations } from './models'
 import StructureSearch from './StructureSearch'
+import './editorial.css'
 import {
   Button,
   Card,
@@ -177,7 +180,7 @@ function Dialog({ title, close, children }) {
     const previous = document.activeElement
     // Keep the body-level gesture keyboard available above the dialog.
     const background = overlay.current.parentElement.querySelectorAll(
-      ':scope > header, :scope > main',
+      ':scope > header, :scope > main:not([inert])',
     )
     background.forEach((el) => (el.inert = true))
     return () => {
@@ -290,6 +293,10 @@ function Detail({ nodes, node, go, state, patch, save, saved, addNote, close, sh
       <div className="detail-content">
         <h1>{node.name}</h1>
         <p>{node.text}</p>
+        <button className="study-link" onClick={() => showLab('Quiz')}>
+          <GraduationCap />
+          Practice quiz <ChevronRight />
+        </button>
         <div className="actions">
           <Button variant="outline" aria-pressed={saved} onClick={save}>
             {saved ? <BookmarkCheck ref={enterContent} /> : <Bookmark />}
@@ -372,7 +379,30 @@ function Detail({ nodes, node, go, state, patch, save, saved, addNote, close, sh
     </section>
   )
 }
+const currentRoute = () => ({ target: location.hash.slice(1) || 'home' })
+const destinations = {
+  body: 'Explore',
+  library: 'Library',
+  study: 'Study',
+  learning: 'My learning',
+}
+function push(target) {
+  const url = location.pathname + location.search + (target === 'home' ? '' : '#' + target)
+  if (currentRoute().target !== target) history.pushState(null, '', url)
+}
+
 function App() {
+  const [route, setRoute] = useState(currentRoute)
+  const page = ['home', 'library', 'study', 'learning'].includes(route.target) ? route.target : null
+  const [index, setIndex] = useState(null)
+  const [recent, setRecent] = useStored('recent', [])
+  const [started, setStarted] = useState(!page)
+  function visit(target) {
+    push(target)
+    setRoute({ target })
+    setMenu('')
+    setModal('')
+  }
   const [atlas, setAtlas] = useState(null)
   const [error, setError] = useState(false)
   const [progress, setProgress] = useState(0)
@@ -389,20 +419,27 @@ function App() {
   const [editKey, setEditKey] = useState(null)
   const [measure, setMeasure] = useState([])
   const [full, setFull] = useState(false)
+  const [presenting, setPresenting] = useState(false)
   const host = useRef()
   const viewer = useRef()
   const pick = useRef()
   const patch = (values) => setState((prev) => ({ ...prev, ...values }))
   const nodes = atlas?.nodes
+  const directory = nodes || index?.nodes
+  const assessing = panel === 'lab' && tab === 'Quiz'
   const node = nodes?.[state.id]
   const body = state.id === 'body'
   const path = []
   for (let n = node; n; n = nodes[n.parent]) path.unshift(n)
   function go(id, options = {}) {
+    setPresenting(false)
+    if (page || !atlas) return visit(id)
     if (!nodes?.[id]) return
+    push(id)
     const auto = !!(nodes[id].diagram && animations[id])
     setState({ ...defaults, id, labels: state.labels, simulation: auto, playing: auto, ...options })
-    if (panel !== 'lab') setPanel(id === 'body' ? (innerWidth > 800 ? 'layers' : '') : 'detail')
+    if (panel !== 'lab' || (assessing && modal))
+      setPanel(id === 'body' ? (innerWidth > 800 ? 'layers' : '') : 'detail')
     else if (tab === 'Motion' && !options.simulation && !auto) setTab('Micro')
     setModal('')
     setMenu('')
@@ -410,13 +447,27 @@ function App() {
     if (id === state.id) viewer.current?.orient()
   }
   function showLab(name, id) {
+    setPresenting(false)
     if (id) go(id, { simulation: true, playing: true, pulse: 72 })
     setTab(name)
     setPanel('lab')
   }
   function closeLab() {
+    if (location.hash.includes('/' + state.id)) history.replaceState(null, '', '#' + state.id)
     patch({ focus: null })
     setPanel(body ? (innerWidth > 800 ? 'layers' : '') : 'detail')
+  }
+  function toggleFocus() {
+    setMenu('')
+    patch({ tool: 'select' })
+    setPresenting(!presenting)
+  }
+  function toggleFullscreen() {
+    setMenu('')
+    if (full) document.exitFullscreen()
+    else if (document.fullscreenEnabled && navigator.userActivation?.isActive)
+      document.documentElement.requestFullscreen().catch(() => open('Fullscreen'))
+    else open('Fullscreen')
   }
   pick.current = (id, pt, part, local) => {
     if (state.tool === 'measure') {
@@ -444,6 +495,7 @@ function App() {
     setModal(key)
   }
   function tool(key) {
+    setPresenting(false)
     setMenu('')
     setMeasure([])
     patch({
@@ -495,6 +547,17 @@ function App() {
       })),
   }
   useEffect(() => {
+    if (!page) setStarted(true)
+    else if (state.playing) patch({ playing: false })
+  }, [page])
+  useEffect(() => {
+    if (page === 'library' || page === 'learning' || modal === 'Search')
+      loadIndex()
+        .then(setIndex)
+        .catch(() => setError(true))
+  }, [page, modal])
+  useEffect(() => {
+    if (!started) return
     loadAtlas(setProgress)
       .then((data) => {
         viewer.current = createViewer(
@@ -504,19 +567,42 @@ function App() {
           setView,
         )
         setAtlas(data)
-        const id = location.hash.slice(1)
-        if (data.nodes[id]) {
-          const auto = !!(data.nodes[id].diagram && animations[id])
-          patch({ id, simulation: auto, playing: auto })
-          setPanel(id === 'body' ? 'layers' : 'detail')
-        }
       })
       .catch((e) => {
         console.error(e)
         setError(true)
       })
+  }, [started])
+  useLayoutEffect(() => {
+    setPresenting(false)
+    if (page || !atlas) return
+    const [mode, key] = route.target.split('/')
+    const lab = ['Micro', 'Motion', 'Tutor', 'Quiz'].includes(mode)
+    const id = Object.hasOwn(atlas.nodes, lab ? key : mode) ? (lab ? key : mode) : 'body'
+    const auto = !!(animations[id] && (atlas.nodes[id].diagram || mode === 'Motion'))
+    const layers = mode === 'system' && all.includes(key) ? [key] : all
+    setState((prev) => ({
+      ...defaults,
+      id,
+      layers,
+      labels: prev.labels,
+      simulation: auto,
+      playing: auto,
+    }))
+    setMeasure([])
+    setPanel(lab ? 'lab' : id !== 'body' ? 'detail' : innerWidth > 800 ? 'layers' : '')
+    if (lab) setTab(mode)
+  }, [route, atlas])
+  useEffect(() => {
+    const restore = () => {
+      setModal('')
+      setMenu('')
+      setRoute(currentRoute())
+    }
+    window.addEventListener('popstate', restore)
     const keys = (e) => {
       if (e.key === 'Escape') {
+        setPresenting(false)
         setMenu('')
         setModal('')
         patch({ tool: 'select' })
@@ -536,21 +622,23 @@ function App() {
     document.addEventListener('fullscreenchange', fullscreen)
     return () => {
       viewer.current?.dispose()
+      window.removeEventListener('popstate', restore)
       document.removeEventListener('keydown', keys)
       document.removeEventListener('fullscreenchange', fullscreen)
     }
   }, [])
   useEffect(() => {
-    if (atlas) viewer.current.update(state)
-  }, [atlas, state, notes, measure])
-  useEffect(() => {
     if (atlas)
-      history.replaceState(
-        null,
-        '',
-        location.pathname + location.search + (body ? '' : '#' + state.id),
+      viewer.current.update(
+        (assessing || page) && state.playing ? { ...state, playing: false } : state,
       )
-  }, [atlas, state.id])
+  }, [atlas, state, notes, measure, assessing, page])
+  useEffect(() => {
+    if (node && !body)
+      setRecent((prev) =>
+        [{ id: node.id, name: node.name }, ...prev.filter((n) => n.id !== node.id)].slice(0, 5),
+      )
+  }, [node])
   const markers = node?.callouts ? Object.keys(node.callouts) : (node?.children ?? [])
   const showTools = ['cut', 'edit', 'measure', 'pin'].includes(state.tool)
   const chooseMenu = (key) => setMenu(menu === key ? '' : key)
@@ -561,31 +649,36 @@ function App() {
   const displayName = node?.name || 'Full body'
   return (
     <div
-      className="atlas"
+      className={'atlas ' + (page ? 'editorial' : 'workspace')}
       onClick={(e) => {
         if (!e.target.closest('.dropdown')) setMenu('')
       }}
     >
       <header>
-        <button className="brand" aria-label="AnatomyLab home" onClick={() => go('body')}>
+        <button className="brand" aria-label="AnatomyLab home" onClick={() => visit('home')}>
           <Logo />
           <span>
             Anatomy<b>Lab</b>
           </span>
         </button>
-        <nav>
-          <button className="selected" onClick={() => go('body')}>
-            <Compass />
-            Explore
-          </button>
-          <button onClick={() => open('Library')}>
-            <BookOpen />
-            Library
-          </button>
-          <button onClick={() => open('My notes')}>
-            <NotebookPen />
-            My notes
-          </button>
+        <nav className="dropdown" aria-label="Main">
+          <Icon
+            icon={Menu}
+            name="Navigation"
+            aria-expanded={menu === 'nav'}
+            onClick={() => chooseMenu('nav')}
+          />
+          <div className={'destinations ' + (menu === 'nav' ? 'expanded' : '')}>
+            {Object.entries(destinations).map(([target, title]) => (
+              <button
+                key={target}
+                aria-current={(page || 'body') === target ? 'page' : undefined}
+                onClick={() => visit(target)}
+              >
+                {title}
+              </button>
+            ))}
+          </div>
         </nav>
         <button className="search" aria-label="Search anatomy" onClick={() => open('Search')}>
           <Search />
@@ -593,16 +686,32 @@ function App() {
           <kbd>/</kbd>
         </button>
         <div id="voice-control" />
-        <HandControls ready={!!atlas} actions={handActions} />
-        <Icon
-          icon={saved.length ? BookmarkCheck : Bookmark}
-          name="Saved structures"
-          onClick={() => open('Saved')}
-        />
-        <i />
-        <Icon icon={CircleHelp} name="Help" onClick={() => open('Help')} />
+        {!page && (
+          <>
+            <HandControls ready={!!atlas} actions={handActions} />
+            <Icon icon={NotebookPen} name="My notes" onClick={() => open('My notes')} />
+            <Icon
+              icon={saved.length ? BookmarkCheck : Bookmark}
+              name="Saved structures"
+              onClick={() => open('Saved')}
+            />
+            <i />
+            <Icon icon={CircleHelp} name="Help" onClick={() => open('Help')} />
+          </>
+        )}
       </header>
-      <main className={panel ? 'has-panel' : ''}>
+      {page && (
+        <LearningPages
+          key={page}
+          {...{ page, visit, notes, saved, open, writeNote, recent, error }}
+          nodes={directory}
+        />
+      )}
+      <main
+        className={'explorer ' + (presenting ? 'presenting' : panel ? 'has-panel' : '')}
+        inert={!!page}
+        aria-hidden={!!page}
+      >
         <div className="backdrop" />
         <div className="stage" ref={host}>
           {node?.diagram && <span className="diagram-scale">Illustration · Not to scale</span>}
@@ -683,6 +792,12 @@ function App() {
             <Icon icon={Layers} name="Show body systems" onClick={() => setPanel('layers')} />
           )}
           {!body && <Icon icon={ChevronLeft} name="Back" onClick={() => go(node.parent)} />}
+          {path.slice(-3, -1).map((n) => (
+            <button className="crumb" key={n.id} onClick={() => go(n.id)}>
+              {n.name}
+              <ChevronRight />
+            </button>
+          ))}
           <button
             className="location"
             aria-expanded={menu === 'region'}
@@ -727,7 +842,7 @@ function App() {
             )}
           </aside>
         )}
-        {node && (
+        {!page && node && (
           <StudyLab
             {...{ tab, setTab, node, nodes, go, state, patch, reset, conditions, showLab }}
             open={panel === 'lab'}
@@ -742,7 +857,7 @@ function App() {
           disabled={!node}
           onClick={() => (panel === 'lab' ? closeLab() : showLab('Tutor'))}
         >
-          <Sparkles />
+          <GraduationCap />
           <span>Study lab</span>
         </button>
         <button
@@ -976,6 +1091,14 @@ function App() {
                   {c} view{view === c && <Check />}
                 </button>
               ))}
+              <div className="compact-display">
+                <button onClick={toggleFocus}>
+                  Focus mode <Scan />
+                </button>
+                <button onClick={toggleFullscreen}>
+                  Fullscreen <Maximize />
+                </button>
+              </div>
             </div>
           )}
         </div>
@@ -984,21 +1107,23 @@ function App() {
         </div>
         <div className="fullscreen floating">
           <Icon
-            icon={full ? Minimize : Maximize}
-            name="Fullscreen"
-            onClick={() => {
-              if (full) document.exitFullscreen()
-              else if (document.fullscreenEnabled && navigator.userActivation?.isActive)
-                document.documentElement.requestFullscreen().catch(() => open('Fullscreen'))
-              else open('Fullscreen')
-            }}
+            icon={Scan}
+            name={presenting ? 'Exit focus mode' : 'Focus mode'}
+            active={presenting}
+            onClick={toggleFocus}
           />
+          <Icon icon={full ? Minimize : Maximize} name="Fullscreen" onClick={toggleFullscreen} />
         </div>
       </main>
       {modal && (
         <Dialog title={modal} close={() => setModal('')}>
           {['Search', 'Library'].includes(modal) && (
-            <StructureSearch nodes={nodes} go={go} library={modal === 'Library'} error={error} />
+            <StructureSearch
+              nodes={directory}
+              go={go}
+              library={modal === 'Library'}
+              error={error}
+            />
           )}
           {modal === 'Saved' && (
             <>
@@ -1028,7 +1153,7 @@ function App() {
               {notes.map((n) => (
                 <article key={n.key}>
                   <button onClick={() => go(n.id)}>
-                    {nodes?.[n.id]?.name}
+                    {directory?.[n.id]?.name}
                     <p>{n.text}</p>
                   </button>
                   <Icon icon={PencilLine} name="Edit note" onClick={() => writeNote(n)} />
@@ -1057,7 +1182,9 @@ function App() {
               }}
             >
               <p>
-                {editKey ? nodes?.[notes.find((n) => n.key === editKey)?.id]?.name : displayName}
+                {editKey
+                  ? directory?.[notes.find((n) => n.key === editKey)?.id]?.name
+                  : displayName}
               </p>
               <Textarea
                 aria-label="Observation"
