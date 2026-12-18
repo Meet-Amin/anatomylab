@@ -1,10 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   Activity,
   ArrowLeft,
   BookOpen,
   Bookmark,
+  BookmarkCheck,
   Box,
   Check,
   ChevronDown,
@@ -46,6 +47,17 @@ import './atlas.css'
 import HandControls from './HandControls'
 import StudyLab, { Playback } from './StudyLab'
 import { animations } from './models'
+import StructureSearch from './StructureSearch'
+import {
+  Button,
+  Card,
+  IconButton as Icon,
+  Input,
+  Textarea,
+  enterContent,
+  enterDialog,
+  enterPanel,
+} from '../ui/primitives'
 
 const defaults = {
   id: 'body',
@@ -112,19 +124,6 @@ const conditions = {
   ],
 }
 
-function Icon({ icon: Icon, name, active, ...props }) {
-  return (
-    <button
-      type="button"
-      className={`icon ${active ? 'active' : ''}`}
-      aria-label={name}
-      title={name}
-      {...props}
-    >
-      <Icon />
-    </button>
-  )
-}
 function Range({ label, value, max = 100, min = 0, change, unit = '%' }) {
   return (
     <label className="range">
@@ -171,16 +170,65 @@ function Logo() {
     </svg>
   )
 }
+
+function Dialog({ title, close, children }) {
+  const overlay = useRef()
+  useLayoutEffect(() => {
+    const previous = document.activeElement
+    // Keep the body-level gesture keyboard available above the dialog.
+    const background = overlay.current.parentElement.querySelectorAll(
+      ':scope > header, :scope > main',
+    )
+    background.forEach((el) => (el.inert = true))
+    return () => {
+      background.forEach((el) => (el.inert = false))
+      previous?.focus()
+    }
+  }, [])
+  useLayoutEffect(() => {
+    const el = overlay.current
+    const target = el.querySelector('input,textarea') || el.querySelector('button')
+    target.focus()
+  }, [title])
+  return (
+    <div
+      ref={overlay}
+      className="overlay"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) close()
+      }}
+    >
+      <section
+        key={title}
+        ref={enterDialog}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="panel dialog"
+      >
+        <h2>
+          {title}
+          <Icon icon={X} name="Close" onClick={close} />
+        </h2>
+        {children}
+      </section>
+    </div>
+  )
+}
+
 function LayersPanel({ state, patch, close }) {
   const toggle = (k) =>
     patch({
       layers: state.layers.includes(k) ? state.layers.filter((x) => x !== k) : [...state.layers, k],
     })
   return (
-    <section className="panel layers">
+    <section className="panel layers" ref={enterPanel}>
       <h2>
         <Layers />
         Body systems
+        <span className="count" title="Visible systems">
+          {state.layers.length}/{all.length}
+        </span>
         <Icon icon={PanelLeftClose} name="Collapse systems" onClick={close} />
       </h2>
       <div className="system-list">
@@ -188,12 +236,19 @@ function LayersPanel({ state, patch, close }) {
           <div key={k} className={'system ' + (state.layers.includes(k) ? '' : 'off')}>
             <button
               className="system-name"
-              title={`Isolate ${systems[k].toLowerCase()} system`}
+              aria-pressed={state.layers.length === 1 && state.layers[0] === k}
+              title={
+                state.layers.length === 1 && state.layers[0] === k
+                  ? 'Show all systems'
+                  : `Isolate ${systems[k].toLowerCase()} system`
+              }
               onClick={() =>
                 patch({ layers: state.layers.length === 1 && state.layers[0] === k ? all : [k] })
               }
             >
-              <img src={`/atlas/${k}.png`} alt="" />
+              <span className="system-image">
+                <img src={`/atlas/${k}.png`} alt="" />
+              </span>
               {systems[k]}
             </button>
             <Icon
@@ -211,10 +266,10 @@ function LayersPanel({ state, patch, close }) {
           min={10}
           change={(opacity) => patch({ opacity })}
         />
-        <button className="subtle" onClick={() => patch({ layers: all, opacity: 100 })}>
+        <Button variant="outline" onClick={() => patch({ layers: all, opacity: 100 })}>
           <RotateCcw />
           Reset layers
-        </button>
+        </Button>
       </div>
     </section>
   )
@@ -226,33 +281,33 @@ function Detail({ nodes, node, go, state, patch, save, saved, addNote, close, sh
   const links = [...node.children, ...(node.links || [])]
   const parts = node.parts.filter((p) => p.name.toLowerCase().includes(filter.toLowerCase()))
   return (
-    <section className="panel detail">
+    <section className="panel detail" ref={enterPanel}>
       <h2>
         <Icon icon={ArrowLeft} name="Go up one level" onClick={() => go(node.parent)} />
-        Structure
+        <span className="parent-name">{nodes[node.parent]?.name || 'Structure'}</span>
         <Icon icon={X} name="Close details" onClick={close} />
       </h2>
       <div className="detail-content">
         <h1>{node.name}</h1>
         <p>{node.text}</p>
         <div className="actions">
-          <button className={'subtle ' + (saved ? 'chosen' : '')} onClick={save}>
-            <Bookmark />
+          <Button variant="outline" aria-pressed={saved} onClick={save}>
+            {saved ? <BookmarkCheck ref={enterContent} /> : <Bookmark />}
             {saved ? 'Saved' : 'Save'}
-          </button>
-          <button className="subtle" onClick={addNote}>
+          </Button>
+          <Button variant="outline" onClick={addNote}>
             <PencilLine />
             Add note
-          </button>
+          </Button>
         </div>
         {state.simulation ? (
           <Playback {...{ state, patch }} />
         ) : (
           animations[node.id] && (
-            <button className="subtle demo-link" onClick={() => showLab('Motion', node.id)}>
+            <Button className="demo-link" onClick={() => showLab('Motion', node.id)}>
               <Activity />
               Play {animations[node.id].toLowerCase()}
-            </button>
+            </Button>
           )
         )}
         {links.length > 0 && (
@@ -267,7 +322,7 @@ function Detail({ nodes, node, go, state, patch, save, saved, addNote, close, sh
           </>
         )}
         {disease && (
-          <div className="condition">
+          <Card className="condition">
             <h3>
               <Activity />
               Clinical connection
@@ -275,25 +330,30 @@ function Detail({ nodes, node, go, state, patch, save, saved, addNote, close, sh
             <strong>{disease[0]}</strong>
             <p>{disease[1]}</p>
             {['brain', 'lungs', 'heart'].includes(node.id) && (
-              <button
-                className="subtle"
+              <Button
+                variant="outline"
                 onClick={() =>
                   showLab('Motion', { brain: 'stroke', lungs: 'asthma', heart: 'heart' }[node.id])
                 }
               >
                 Compare {disease[0].toLowerCase()}
-              </button>
+              </Button>
             )}
-          </div>
+          </Card>
         )}
         {node.parts.length > 1 && (
           <>
-            <button className="row parts-button" onClick={() => setShowParts(!showParts)}>
+            <button
+              className="row parts-button"
+              aria-expanded={showParts}
+              onClick={() => setShowParts(!showParts)}
+            >
               All parts ({node.parts.length}){showParts ? <ChevronDown /> : <ChevronRight />}
             </button>
             {showParts && (
               <>
-                <input
+                <Input
+                  aria-label="Filter structures"
                   placeholder="Filter structures"
                   value={filter}
                   onChange={(e) => setFilter(e.target.value)}
@@ -320,7 +380,6 @@ function App() {
   const [panel, setPanel] = useState(() => (innerWidth > 800 ? 'layers' : ''))
   const [tab, setTab] = useState('Tutor')
   const [modal, setModal] = useState('')
-  const [query, setQuery] = useState('')
   const [menu, setMenu] = useState('')
   const [view, setView] = useState('Front')
   const [notes, setNotes] = useStored('notes', [])
@@ -347,7 +406,6 @@ function App() {
     else if (tab === 'Motion' && !options.simulation && !auto) setTab('Micro')
     setModal('')
     setMenu('')
-    setQuery('')
     setMeasure([])
     if (id === state.id) viewer.current?.orient()
   }
@@ -373,7 +431,8 @@ function App() {
     else go(id)
   }
   const edit = state.edits[state.target] || {}
-  const adjust = (values) => patch({ edits: { ...state.edits, [state.target]: { ...edit, ...values } } })
+  const adjust = (values) =>
+    patch({ edits: { ...state.edits, [state.target]: { ...edit, ...values } } })
   function writeNote(existing) {
     setPoint(existing?.point || null)
     setEditKey(existing?.key || null)
@@ -382,13 +441,17 @@ function App() {
   }
   function open(key) {
     setMenu('')
-    setQuery('')
     setModal(key)
   }
   function tool(key) {
     setMenu('')
     setMeasure([])
-    patch({ tool: key === state.tool ? 'select' : key, simulation: false, playing: false, target: null })
+    patch({
+      tool: key === state.tool ? 'select' : key,
+      simulation: false,
+      playing: false,
+      target: null,
+    })
   }
   function reset() {
     setState({ ...defaults, id: state.id })
@@ -434,7 +497,12 @@ function App() {
   useEffect(() => {
     loadAtlas(setProgress)
       .then((data) => {
-        viewer.current = createViewer(host.current, data, (...args) => pick.current(...args), setView)
+        viewer.current = createViewer(
+          host.current,
+          data,
+          (...args) => pick.current(...args),
+          setView,
+        )
         setAtlas(data)
         const id = location.hash.slice(1)
         if (data.nodes[id]) {
@@ -477,17 +545,19 @@ function App() {
   }, [atlas, state, notes, measure])
   useEffect(() => {
     if (atlas)
-      history.replaceState(null, '', location.pathname + location.search + (body ? '' : '#' + state.id))
+      history.replaceState(
+        null,
+        '',
+        location.pathname + location.search + (body ? '' : '#' + state.id),
+      )
   }, [atlas, state.id])
-  const results =
-    nodes && (modal === 'Library' || modal === 'Search')
-      ? Object.values(nodes).filter((n) => n.name.toLowerCase().includes(query.toLowerCase().trim()))
-      : []
   const markers = node?.callouts ? Object.keys(node.callouts) : (node?.children ?? [])
   const showTools = ['cut', 'edit', 'measure', 'pin'].includes(state.tool)
   const chooseMenu = (key) => setMenu(menu === key ? '' : key)
   const toggleSave = () =>
-    setSaved(saved.includes(state.id) ? saved.filter((id) => id !== state.id) : [state.id, ...saved])
+    setSaved(
+      saved.includes(state.id) ? saved.filter((id) => id !== state.id) : [state.id, ...saved],
+    )
   const displayName = node?.name || 'Full body'
   return (
     <div
@@ -497,9 +567,11 @@ function App() {
       }}
     >
       <header>
-        <button className="brand" onClick={() => go('body')}>
+        <button className="brand" aria-label="AnatomyLab home" onClick={() => go('body')}>
           <Logo />
-          AnatomyLab
+          <span>
+            Anatomy<b>Lab</b>
+          </span>
         </button>
         <nav>
           <button className="selected" onClick={() => go('body')}>
@@ -517,12 +589,16 @@ function App() {
         </nav>
         <button className="search" aria-label="Search anatomy" onClick={() => open('Search')}>
           <Search />
-          <span>Search anatomy...</span>
-          <kbd>⌘ K</kbd>
+          <span>Search anatomy…</span>
+          <kbd>/</kbd>
         </button>
         <div id="voice-control" />
         <HandControls ready={!!atlas} actions={handActions} />
-        <Icon icon={Bookmark} name="Saved structures" onClick={() => open('Saved')} />
+        <Icon
+          icon={saved.length ? BookmarkCheck : Bookmark}
+          name="Saved structures"
+          onClick={() => open('Saved')}
+        />
         <i />
         <Icon icon={CircleHelp} name="Help" onClick={() => open('Help')} />
       </header>
@@ -576,18 +652,19 @@ function App() {
             </>
           )}
           {!atlas && (
-            <div className="loading">
+            <div className="loading" role="status">
               {error ? (
                 <>
                   <p>Couldn’t load the 3D viewer.</p>
-                  <button className="subtle" onClick={() => location.reload()}>
+                  <Button variant="outline" onClick={() => location.reload()}>
                     Retry
-                  </button>
+                  </Button>
                 </>
               ) : (
                 <>
                   <LoaderCircle />
                   Loading anatomy · {Math.round(progress * 100)}%
+                  <progress aria-label="Loading anatomy" value={progress} max="1" />
                 </>
               )}
             </div>
@@ -595,16 +672,22 @@ function App() {
           {atlas && !node.parts.some((p) => state.layers.includes(p.layer)) && (
             <div className="loading">
               No visible layers
-              <button className="subtle" onClick={() => patch({ layers: all })}>
+              <Button variant="outline" onClick={() => patch({ layers: all })}>
                 Show all systems
-              </button>
+              </Button>
             </div>
           )}
         </div>
         <div className="trail dropdown">
-          {!panel && <Icon icon={Layers} name="Show body systems" onClick={() => setPanel('layers')} />}
+          {!panel && (
+            <Icon icon={Layers} name="Show body systems" onClick={() => setPanel('layers')} />
+          )}
           {!body && <Icon icon={ChevronLeft} name="Back" onClick={() => go(node.parent)} />}
-          <button className="location" onClick={() => chooseMenu('region')}>
+          <button
+            className="location"
+            aria-expanded={menu === 'region'}
+            onClick={() => chooseMenu('region')}
+          >
             <PersonStanding />
             {displayName}
             <ChevronDown />
@@ -617,7 +700,7 @@ function App() {
             />
           )}
           {menu === 'region' && nodes && (
-            <div className="popup">
+            <div className="popup" ref={enterContent}>
               {[...new Set([...path.map((n) => n.id), ...nodes.body.children])].map((id) => (
                 <button key={id} onClick={() => go(id)}>
                   {nodes[id].name}
@@ -671,7 +754,7 @@ function App() {
           Labels
           <span className="switch" />
         </button>
-        <div className="tools">
+        <div className="tools" role="group" aria-label="Model tools">
           <div className="floating stack">
             <Icon
               icon={MousePointer2}
@@ -679,7 +762,12 @@ function App() {
               active={state.tool === 'select'}
               onClick={() => tool('select')}
             />
-            <Icon icon={Hand} name="Pan" active={state.tool === 'pan'} onClick={() => tool('pan')} />
+            <Icon
+              icon={Hand}
+              name="Pan"
+              active={state.tool === 'pan'}
+              onClick={() => tool('pan')}
+            />
             <i />
             <Icon
               icon={ScanLine}
@@ -717,29 +805,36 @@ function App() {
           <section className="tool-panel panel">
             <h2>
               {
-                { cut: 'Cross-section', edit: 'Edit model', measure: 'Measure', pin: 'Pin annotation' }[
-                  state.tool
-                ]
+                {
+                  cut: 'Cross-section',
+                  edit: 'Edit model',
+                  measure: 'Measure',
+                  pin: 'Pin annotation',
+                }[state.tool]
               }
               <Icon icon={X} name="Close tool" onClick={() => tool('select')} />
             </h2>
             {state.tool === 'pin' && (
               <>
                 <p>Select a point on the model to attach a note.</p>
-                <button
-                  className="subtle"
+                <Button
+                  variant="outline"
                   onClick={() => {
                     tool('select')
                     writeNote()
                   }}
                 >
                   Write without a pin
-                </button>
+                </Button>
               </>
             )}
             {state.tool === 'cut' && (
               <>
-                <select value={state.axis} onChange={(e) => patch({ axis: +e.target.value })}>
+                <select
+                  aria-label="Section plane"
+                  value={state.axis}
+                  onChange={(e) => patch({ axis: +e.target.value })}
+                >
                   {['Coronal', 'Sagittal', 'Axial'].map((x, i) => (
                     <option value={i} key={x}>
                       {x}
@@ -747,9 +842,9 @@ function App() {
                   ))}
                 </select>
                 <Range label="Slice depth" value={state.cut} change={(cut) => patch({ cut })} />
-                <button className="subtle" onClick={() => patch({ cut: 100 })}>
+                <Button variant="outline" onClick={() => patch({ cut: 100 })}>
                   Restore section
-                </button>
+                </Button>
               </>
             )}
             {state.tool === 'edit' && (
@@ -797,17 +892,18 @@ function App() {
                         onChange={(e) => adjust({ tint: e.target.value })}
                       />
                     </label>
-                    <button
-                      className="subtle"
+                    <Button
+                      variant="outline"
                       onClick={() => patch({ edits: { ...state.edits, [state.target]: {} } })}
                     >
                       Restore part
-                    </button>
+                    </Button>
                   </>
                 ) : (
                   <>
                     <p>
-                      Select a part on the model to move, resize or rotate it. Edits apply to this view.
+                      Select a part on the model to move, resize or rotate it. Edits apply to this
+                      view.
                     </p>
                     <Range
                       label="Separate parts"
@@ -828,12 +924,12 @@ function App() {
                         onChange={(e) => patch({ tint: e.target.value })}
                       />
                     </label>
-                    <button
-                      className="subtle"
+                    <Button
+                      variant="outline"
                       onClick={() => patch({ tint: '', explode: 0, opacity: 100, edits: {} })}
                     >
                       Restore model
-                    </button>
+                    </Button>
                   </>
                 )}
               </>
@@ -856,7 +952,7 @@ function App() {
             onClick={() => viewer.current?.rotate(-Math.PI / 4)}
           />
           <i />
-          <button onClick={() => chooseMenu('camera')}>
+          <button aria-expanded={menu === 'camera'} onClick={() => chooseMenu('camera')}>
             <Box />
             {view} view
             <ChevronDown />
@@ -868,7 +964,7 @@ function App() {
             onClick={() => viewer.current?.rotate(Math.PI / 4)}
           />
           {menu === 'camera' && (
-            <div className="popup">
+            <div className="popup" ref={enterContent}>
               {cameras.map((c) => (
                 <button
                   key={c}
@@ -900,187 +996,156 @@ function App() {
         </div>
       </main>
       {modal && (
-        <div
-          className="overlay"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setModal('')
-          }}
-        >
-          <section role="dialog" aria-label={modal} className="panel dialog">
-            <h2>
-              {modal}
-              <Icon icon={X} name="Close" onClick={() => setModal('')} />
-            </h2>
-            {['Search', 'Library'].includes(modal) && (
-              <>
-                <input
-                  autoFocus
-                  placeholder="Search anatomy..."
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && results.length) go(results[0].id)
-                  }}
-                />
-                <p>
-                  {query
-                    ? `${results.length} results`
-                    : modal === 'Library'
-                      ? 'Regions and structures'
-                      : 'Explore structures'}
-                </p>
-                <div className="scroll-list">
-                  {(query
-                    ? results.slice(0, 150)
-                    : results.filter((n) => !n.component && !/^F(J|MA)\d/.test(n.id))
-                  ).map((n) => (
-                    <button className="row" key={n.id} onClick={() => go(n.id)}>
-                      {n.name}
-                      <small>{nodes[n.parent]?.name}</small>
+        <Dialog title={modal} close={() => setModal('')}>
+          {['Search', 'Library'].includes(modal) && (
+            <StructureSearch nodes={nodes} go={go} library={modal === 'Library'} error={error} />
+          )}
+          {modal === 'Saved' && (
+            <>
+              <Button variant="outline" onClick={toggleSave}>
+                <Bookmark />
+                {saved.includes(state.id) ? 'Unsave' : 'Save'} {displayName}
+              </Button>
+              {!saved.length && <p>Save a structure here to return to it in one click.</p>}
+              {saved.map(
+                (id) =>
+                  nodes?.[id] && (
+                    <button className="row" key={id} onClick={() => go(id)}>
+                      {nodes[id].name}
                       <ChevronRight />
                     </button>
-                  ))}
-                </div>
-              </>
-            )}
-            {modal === 'Saved' && (
-              <>
-                <button className="subtle" onClick={toggleSave}>
-                  <Bookmark />
-                  {saved.includes(state.id) ? 'Unsave' : 'Save'} {displayName}
-                </button>
-                {saved.map(
-                  (id) =>
-                    nodes?.[id] && (
-                      <button className="row" key={id} onClick={() => go(id)}>
-                        {nodes[id].name}
-                        <ChevronRight />
-                      </button>
-                    ),
-                )}
-              </>
-            )}
-            {modal === 'My notes' && (
-              <>
-                <button className="subtle" onClick={() => writeNote()}>
-                  <Plus />
-                  Add note to {displayName}
-                </button>
-                {!notes.length && <p>Notes on structures will appear here.</p>}
-                {notes.map((n) => (
-                  <article key={n.key}>
-                    <button onClick={() => go(n.id)}>
-                      {nodes?.[n.id]?.name}
-                      <p>{n.text}</p>
-                    </button>
-                    <Icon icon={PencilLine} name="Edit note" onClick={() => writeNote(n)} />
-                    <Icon
-                      icon={Trash2}
-                      name="Delete note"
-                      onClick={() => setNotes(notes.filter((t) => t.key !== n.key))}
-                    />
-                  </article>
-                ))}
-              </>
-            )}
-            {['Add note', 'Edit note'].includes(modal) && (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  if (!note.trim()) return
-                  setNotes(
-                    editKey
-                      ? notes.map((n) => (n.key === editKey ? { ...n, text: note.trim() } : n))
-                      : [{ key: Date.now(), id: state.id, text: note.trim(), point }, ...notes],
-                  )
-                  if (point) patch({ labels: true })
-                  setNote('')
-                  open('My notes')
-                }}
-              >
-                <p>{editKey ? nodes?.[notes.find((n) => n.key === editKey)?.id]?.name : displayName}</p>
-                <textarea
-                  placeholder="Write your observation..."
-                  autoFocus
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                />
-                <button className="primary" disabled={!note.trim()}>
-                  Save note
-                </button>
-              </form>
-            )}
-            {modal === 'Fullscreen' && (
+                  ),
+              )}
+            </>
+          )}
+          {modal === 'My notes' && (
+            <>
+              <Button variant="outline" onClick={() => writeNote()}>
+                <Plus />
+                Add note to {displayName}
+              </Button>
+              {!notes.length && <p>Notes on structures will appear here.</p>}
+              {notes.map((n) => (
+                <article key={n.key}>
+                  <button onClick={() => go(n.id)}>
+                    {nodes?.[n.id]?.name}
+                    <p>{n.text}</p>
+                  </button>
+                  <Icon icon={PencilLine} name="Edit note" onClick={() => writeNote(n)} />
+                  <Icon
+                    icon={Trash2}
+                    name="Delete note"
+                    onClick={() => setNotes(notes.filter((t) => t.key !== n.key))}
+                  />
+                </article>
+              ))}
+            </>
+          )}
+          {['Add note', 'Edit note'].includes(modal) && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                if (!note.trim()) return
+                setNotes(
+                  editKey
+                    ? notes.map((n) => (n.key === editKey ? { ...n, text: note.trim() } : n))
+                    : [{ key: Date.now(), id: state.id, text: note.trim(), point }, ...notes],
+                )
+                if (point) patch({ labels: true })
+                setNote('')
+                open('My notes')
+              }}
+            >
               <p>
-                Your browser requires a direct click or tap on the fullscreen button to enter fullscreen.
+                {editKey ? nodes?.[notes.find((n) => n.key === editKey)?.id]?.name : displayName}
               </p>
-            )}
-            {modal === 'Gesture guide' && (
-              <>
-                <p>
-                  Turn on Hand tracking and allow camera access. Keep your hand inside the camera frame.
-                  Tracking runs locally.
-                </p>
-                <div className="hand-tips">
-                  <b>Point and hold</b>
-                  <span>
-                    Fill the ring to choose a structure, button or slider. Move away to select again.
-                  </span>
-                  <b>Fist + drag</b>
-                  <span>Rotate the model.</span>
-                  <b>Pinch + drag</b>
-                  <span>
-                    Pan, scroll a panel, or adjust a slider. In Edit model, move the selected part.
-                  </span>
-                  <b>Two pinches</b>
-                  <span>Move hands apart or together to zoom.</span>
-                  <b>Two open palms</b>
-                  <span>Separate or reassemble the parts.</span>
-                  <b>Hold V sign</b>
-                  <span>Go up one level or close a tool or dialog.</span>
-                  <b>Hold 3 fingers</b>
-                  <span>Raise index, middle and ring fingers to return to the full body.</span>
-                  <b>Hold one palm</b>
-                  <span>Reset the current view and edits.</span>
-                </div>
-                <p>
-                  Point at a text field to open the gesture keyboard. Point at a color or section plane
-                  to cycle through options. Lower your hands to pause.
-                </p>
-              </>
-            )}
-            {modal === 'Help' && (
-              <>
-                <h3>Explore the model</h3>
-                <button className="subtle" onClick={handActions.guide}>
-                  <Hand />
-                  Gesture guide
-                </button>
-                <p>
-                  Drag to rotate, pinch or scroll to zoom, and use the hand to pan. Select a label or the
-                  body itself to explore deeper. Try Head → Brain → Cerebrum → Frontal lobe.
-                </p>
-                <p>
-                  Select a system name to isolate it, or use its eye to toggle visibility. Use the
-                  location menu to return to a region. Press / to search.
-                </p>
-                <p>
-                  Notes and saved structures stay in this browser. Measurements are approximate; use the
-                  assembled model for scale. The heart rhythm demonstration illustrates rate only.
-                </p>
-                <h3>Model credits</h3>
-                <p>
-                  BodyParts3D © The Database Center for Life Science. Adult reference meshes adapted from
-                  versions 4.0 (CC BY 4.0) and 3.0 (CC BY-SA 2.1 Japan). Educational model with
-                  simplified geometry and approximate alignment.
-                </p>
-                <a href="/atlas/ATTRIBUTION.md" target="_blank" rel="noreferrer">
-                  Full credits and licenses ↗
+              <Textarea
+                aria-label="Observation"
+                placeholder="Write your observation..."
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+              />
+              <Button type="submit" disabled={!note.trim()}>
+                Save note
+              </Button>
+            </form>
+          )}
+          {modal === 'Fullscreen' && (
+            <p>
+              Your browser requires a direct click or tap on the fullscreen button to enter
+              fullscreen.
+            </p>
+          )}
+          {modal === 'Gesture guide' && (
+            <>
+              <p>
+                Turn on Hand tracking and allow camera access. Keep your hand inside the camera
+                frame. Tracking runs locally.
+              </p>
+              <div className="hand-tips">
+                <b>Point and hold</b>
+                <span>
+                  Fill the ring to choose a structure, button or slider. Move away to select again.
+                </span>
+                <b>Fist + drag</b>
+                <span>Rotate the model.</span>
+                <b>Pinch + drag</b>
+                <span>
+                  Pan, scroll a panel, or adjust a slider. In Edit model, move the selected part.
+                </span>
+                <b>Two pinches</b>
+                <span>Move hands apart or together to zoom.</span>
+                <b>Two open palms</b>
+                <span>Separate or reassemble the parts.</span>
+                <b>Hold V sign</b>
+                <span>Go up one level or close a tool or dialog.</span>
+                <b>Hold 3 fingers</b>
+                <span>Raise index, middle and ring fingers to return to the full body.</span>
+                <b>Hold one palm</b>
+                <span>Reset the current view and edits.</span>
+              </div>
+              <p>
+                Point at a text field to open the gesture keyboard. Point at a color or section
+                plane to cycle through options. Lower your hands to pause.
+              </p>
+            </>
+          )}
+          {modal === 'Help' && (
+            <>
+              <h3>Explore the model</h3>
+              <Button variant="outline" onClick={handActions.guide}>
+                <Hand />
+                Gesture guide
+              </Button>
+              <p>
+                Drag to rotate, pinch or scroll to zoom, and use the hand to pan. Select a label or
+                the body itself to explore deeper. Try Head → Brain → Cerebrum → Frontal lobe.
+              </p>
+              <p>
+                Select a system name to isolate it, or use its eye to toggle visibility. Use the
+                location menu to return to a region. Press / to search.
+              </p>
+              <p>
+                Notes and saved structures stay in this browser. Measurements are approximate; use
+                the assembled model for scale. The heart rhythm demonstration illustrates rate only.
+              </p>
+              <h3>Model credits</h3>
+              <p>
+                BodyParts3D © The Database Center for Life Science. Adult reference meshes adapted
+                from versions 4.0 (CC BY 4.0) and 3.0 (CC BY-SA 2.1 Japan). Educational model with
+                simplified geometry and approximate alignment.
+              </p>
+              <a href="/atlas/ATTRIBUTION.md" target="_blank" rel="noreferrer">
+                Anatomy credits and licenses ↗
+              </a>
+              <p>
+                <a href="/THIRD_PARTY_NOTICES.md" target="_blank" rel="noreferrer">
+                  Interface credits and licenses ↗
                 </a>
-              </>
-            )}
-          </section>
-        </div>
+              </p>
+            </>
+          )}
+        </Dialog>
       )}
     </div>
   )

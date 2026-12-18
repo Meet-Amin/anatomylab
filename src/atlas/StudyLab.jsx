@@ -7,6 +7,8 @@ import {
   Brain,
   Check,
   ChevronRight,
+  CircleCheck,
+  CircleX,
   GraduationCap,
   Mic,
   MicOff,
@@ -20,6 +22,8 @@ import {
 import { voice } from '../interaction'
 import { animations } from './models'
 import { askAI, command, findNode, localQuiz, paths } from './study'
+import { Button, Card, IconButton, Textarea, enterPanel, enterContent } from '../ui/primitives'
+import NumberTicker from '../ui/NumberTicker'
 import './study.css'
 
 const tabs = { Tutor: Sparkles, Motion: Activity, Micro: Microscope, Quiz: GraduationCap }
@@ -33,32 +37,34 @@ export function Playback({ state, patch }) {
   if (!state.simulation) return null
   return (
     <div className="playback">
-      <button className="subtle" onClick={() => patch({ playing: !state.playing })}>
+      <Button onClick={() => patch({ playing: !state.playing })}>
         {state.playing ? <Pause /> : <Play />}
         {state.playing ? 'Pause' : 'Resume'} {animations[state.id].toLowerCase()}
-      </button>
+      </Button>
       {state.id === 'heart' && (
         <div className="actions">
           {[72, 120].map((pulse) => (
-            <button
+            <Button
               key={pulse}
-              className={'subtle ' + (state.pulse === pulse ? 'chosen' : '')}
+              variant="outline"
+              aria-pressed={state.pulse === pulse}
               onClick={() => patch({ pulse, playing: true })}
             >
               {pulse} bpm
-            </button>
+            </Button>
           ))}
         </div>
       )}
       <div className="actions">
         {[0.5, 1, 2].map((speed) => (
-          <button
+          <Button
             key={speed}
-            className={'subtle ' + (state.speed === speed ? 'chosen' : '')}
+            variant="outline"
+            aria-pressed={state.speed === speed}
             onClick={() => patch({ speed })}
           >
             {speed}×
-          </button>
+          </Button>
         ))}
       </div>
     </div>
@@ -112,7 +118,6 @@ export default function StudyLab({
   const active = useRef()
   const request = useRef()
   const latest = useRef()
-  const content = useRef()
   const links = [...node.children, ...(node.links || [])]
   const context = `Current selection: ${node.name}. ${node.text} Explore: ${links.map((k) => nodes[k].name).join(', ')}. Parts: ${node.parts
     .slice(0, 10)
@@ -123,7 +128,8 @@ export default function StudyLab({
     replyTopic.current = latest.current.node.id
     setReply(text)
   }
-  const play = (id, fast = false) => go(id, { simulation: true, playing: true, pulse: fast ? 120 : 72 })
+  const play = (id, fast = false) =>
+    go(id, { simulation: true, playing: true, pulse: fast ? 120 : 72 })
   function stop(remember = false) {
     if (remember === true) {
       try {
@@ -146,7 +152,9 @@ export default function StudyLab({
         try {
           const pref = localStorage.getItem('anatomylab-voice')
           if (pref === 'off') return
-          const allowed = await navigator.permissions?.query({ name: 'microphone' }).catch(() => null)
+          const allowed = await navigator.permissions
+            ?.query({ name: 'microphone' })
+            .catch(() => null)
           if (
             !disposed &&
             !active.current &&
@@ -163,9 +171,6 @@ export default function StudyLab({
       window.removeEventListener('pagehide', stop)
     }
   }, [])
-  useEffect(() => {
-    if (content.current) content.current.scrollTop = 0
-  }, [tab, node.id, open])
   useEffect(() => {
     if (node.id !== replyTopic.current) setReply('')
   }, [node.id])
@@ -346,6 +351,11 @@ export default function StudyLab({
     setQuiz({ items, source, index: 0, score: 0, chosen: null })
   }
   const item = quiz?.items[quiz.index]
+  const nextQuestion = useRef()
+  useEffect(() => {
+    // The feedback and next action can be below the fold on a phone.
+    if (quiz?.chosen != null) nextQuestion.current?.scrollIntoView({ block: 'nearest' })
+  }, [quiz?.chosen])
   function answer(i) {
     if (quiz.chosen !== null) return
     const right = Number(i === item.correct)
@@ -359,8 +369,10 @@ export default function StudyLab({
   return (
     <>
       {createPortal(
-        <button
-          className="icon mic-toggle"
+        <Button
+          variant="ghost"
+          size="icon"
+          className="mic-toggle"
           aria-pressed={!!status}
           title={status ? `${status} · Mute microphone` : 'Enable continuous voice commands'}
           aria-label={status ? 'Mute microphone' : 'Enable voice commands'}
@@ -368,28 +380,24 @@ export default function StudyLab({
         >
           {status ? <Mic /> : <MicOff />}
           {status && <span>{status}</span>}
-        </button>,
+        </Button>,
         document.getElementById('voice-control'),
       )}
       {warning && !open && (
         <div role="alert" className="voice-warning panel">
           {warning}
-          <button className="icon" aria-label="Dismiss" onClick={() => setWarning('')}>
-            <X />
-          </button>
+          <IconButton icon={X} name="Dismiss" onClick={() => setWarning('')} />
         </div>
       )}
       {open && (
         <aside>
-          <section className="panel study-panel">
+          <section className="panel study-panel" ref={enterPanel}>
             <h2>
               <Sparkles />
               Study lab
-              <button className="icon" aria-label="Close study lab" onClick={close}>
-                <X />
-              </button>
+              <IconButton icon={X} name="Close study lab" onClick={close} />
             </h2>
-            <div className="study-tabs">
+            <div className="study-tabs" role="group" aria-label="Study modes">
               {Object.entries(tabs).map(([title, Icon]) => (
                 <button key={title} aria-pressed={title === tab} onClick={() => setTab(title)}>
                   <Icon />
@@ -398,40 +406,43 @@ export default function StudyLab({
               ))}
             </div>
             {status && (
-              <button className="subtle live-mic" onClick={() => stop(true)}>
+              <Button variant="outline" className="live-mic" onClick={() => stop(true)}>
                 <MicOff />
                 {status} · Stop mic
-              </button>
+              </Button>
             )}
-            <div ref={content} className="study-content">
+            <div
+              ref={enterContent}
+              key={`${tab}-${node.id}-${tab === 'Quiz' ? quiz?.index : ''}`}
+              className="study-content"
+            >
               {tab === 'Tutor' && (
                 <>
                   <div className="study-kicker">
                     {ai ? 'AI tutor' : 'Built-in guide'} · {node.name}
                   </div>
-                  <div className="response" aria-live="polite">
+                  <Card className="response" aria-live="polite">
                     {busy
                       ? 'Thinking…'
                       : reply ||
                         'Choose a structure, then ask what it does. You can also tell me where to go.'}
                     {reply && window.speechSynthesis && (
-                      <button
-                        className="icon"
-                        aria-label="Read aloud"
+                      <IconButton
+                        icon={Volume2}
+                        name="Read aloud"
                         onClick={() => (active.current?.read || speak)(reply)}
-                      >
-                        <Volume2 />
-                      </button>
+                      />
                     )}
-                  </div>
+                  </Card>
                   <form
                     onSubmit={(e) => {
                       e.preventDefault()
                       ask(question)
                     }}
                   >
-                    <textarea
+                    <Textarea
                       rows="2"
+                      aria-label="Question for the tutor"
                       placeholder="Ask about anatomy…"
                       maxLength="800"
                       value={question}
@@ -444,17 +455,17 @@ export default function StudyLab({
                       }}
                     />
                     <div className="actions">
-                      <button type="button" className="subtle" onClick={() => microphone()}>
+                      <Button variant="outline" onClick={() => microphone()}>
                         <Mic />
                         {status ? 'Stop mic' : ai ? 'Live voice' : 'Speak'}
-                      </button>
-                      <button
-                        className="primary"
+                      </Button>
+                      <Button
+                        type="submit"
                         disabled={busy || !question.trim()}
                         aria-label="Ask tutor"
                       >
                         <ArrowUp />
-                      </button>
+                      </Button>
                     </div>
                   </form>
                   <h3>Try asking</h3>
@@ -472,8 +483,8 @@ export default function StudyLab({
                   ))}
                   {!ai && (
                     <p>
-                      Using atlas explanations and browser voice commands. Live AI needs a server API
-                      key.
+                      Using atlas explanations and browser voice commands. Live AI needs a server
+                      API key.
                     </p>
                   )}
                 </>
@@ -482,7 +493,9 @@ export default function StudyLab({
                 <>
                   {state.simulation && (
                     <>
-                      <div className="study-kicker">Now viewing</div>
+                      <div className="study-kicker playback-status">
+                        <Activity /> {state.playing ? 'Playing' : 'Paused'} · {state.speed}×
+                      </div>
                       <h1>{animations[node.id]}</h1>
                       <p>{node.id === 'heart' ? conditions.heart[1] : node.text}</p>
                       <Playback {...{ state, patch }} />
@@ -500,8 +513,8 @@ export default function StudyLab({
                     </button>
                   ))}
                   <p>
-                    Illustrative motion and disease comparisons. Playback speed changes the demonstration
-                    only.
+                    Illustrative motion and disease comparisons. Playback speed changes the
+                    demonstration only.
                   </p>
                 </>
               )}
@@ -512,44 +525,57 @@ export default function StudyLab({
                   </div>
                   <p>{node.text}</p>
                   <Playback {...{ state, patch }} />
-                  {paths.map((track, i) => (
-                    <React.Fragment key={i}>
-                      <h3>
-                        <Microscope />
-                        {['Neural pathway', 'Cardiac tissue', 'Airways'][i]} ·{' '}
-                        {track.filter((id) => visited.has(id)).length}/{track.length}
-                      </h3>
-                      {track.map((id) => (
-                        <button
-                          key={id}
-                          className={'row ' + (id === node.id ? 'current' : '')}
-                          onClick={() => go(id)}
-                        >
-                          {nodes[id].name}
-                          {visited.has(id) ? <Check /> : <ChevronRight />}
-                        </button>
-                      ))}
-                    </React.Fragment>
-                  ))}
+                  {paths.map((track, i) => {
+                    const title = ['Neural pathway', 'Cardiac tissue', 'Airways'][i]
+                    const complete = track.filter((id) => visited.has(id)).length
+                    return (
+                      <section className="lesson-track" key={title}>
+                        <h3>
+                          {title}
+                          <span>
+                            {complete}/{track.length}
+                          </span>
+                        </h3>
+                        <progress
+                          aria-label={`${title} progress`}
+                          value={complete}
+                          max={track.length}
+                        />
+                        {track.map((id) => (
+                          <button
+                            key={id}
+                            className={'row ' + (id === node.id ? 'current' : '')}
+                            onClick={() => go(id)}
+                          >
+                            {nodes[id].name}
+                            {visited.has(id) ? <Check /> : <ChevronRight />}
+                          </button>
+                        ))}
+                      </section>
+                    )
+                  })}
                 </>
               )}
               {tab === 'Quiz' && (
                 <>
-                  <div className="study-kicker">
-                    Lifetime · {record.right} / {record.total} correct
-                  </div>
+                  {record.total > 0 && (
+                    <div className="study-kicker">
+                      Lifetime · {record.right} / {record.total} correct
+                    </div>
+                  )}
                   {item ? (
                     <>
-                      <p>
-                        {quiz.source} · {quiz.index + 1} / 5
-                      </p>
+                      <div className="quiz-step">
+                        {quiz.source} <span>{quiz.index + 1} / 5</span>
+                      </div>
+                      <progress aria-label="Quiz question" value={quiz.index + 1} max="5" />
                       <strong>{item.prompt}</strong>
                       {item.options.map((opt, i) => (
                         <button
                           disabled={quiz.chosen !== null}
                           key={i}
                           className={
-                            'row ' +
+                            'row answer ' +
                             (quiz.chosen === null
                               ? ''
                               : i === item.correct
@@ -560,48 +586,70 @@ export default function StudyLab({
                           }
                           onClick={() => answer(i)}
                         >
+                          <span>{'ABCD'[i]}</span>
                           {opt}
                           {quiz.chosen !== null && i === item.correct && <Check />}
+                          {quiz.chosen === i && i !== item.correct && <X />}
                         </button>
                       ))}
                       {quiz.chosen !== null && (
                         <>
-                          <p>
-                            {quiz.chosen === item.correct ? 'Correct! ' : 'Not quite. '}
-                            {item.explanation}
-                          </p>
+                          <Card className="feedback" role="status" ref={enterContent}>
+                            {quiz.chosen === item.correct ? (
+                              <h3>
+                                <CircleCheck /> Correct
+                              </h3>
+                            ) : (
+                              <h3 className="wrong">
+                                <CircleX /> Not quite
+                              </h3>
+                            )}
+                            <p>{item.explanation}</p>
+                          </Card>
                           {item.id && (
                             <button className="row" onClick={() => go(item.id)}>
                               View {nodes[item.id].name}
                               <ChevronRight />
                             </button>
                           )}
-                          <button
-                            className="primary"
-                            onClick={() => setQuiz({ ...quiz, index: quiz.index + 1, chosen: null })}
+                          <Button
+                            ref={nextQuestion}
+                            onClick={() =>
+                              setQuiz({ ...quiz, index: quiz.index + 1, chosen: null })
+                            }
                           >
                             {quiz.index === 4 ? 'See results' : 'Next question'}
-                          </button>
+                          </Button>
                         </>
                       )}
                     </>
                   ) : (
                     <>
-                      <h3>
-                        <Brain />
-                        {quiz ? `Score: ${quiz.score} / 5` : 'Test your knowledge'}
-                      </h3>
+                      {quiz ? (
+                        <Card className="score" role="status">
+                          <GraduationCap />
+                          Quiz complete
+                          <span className="sr-only">Score: {quiz.score} out of 5</span>
+                          <strong aria-hidden="true">
+                            <NumberTicker value={quiz.score} /> / 5
+                          </strong>
+                        </Card>
+                      ) : (
+                        <h3>
+                          <Brain /> Test your knowledge
+                        </h3>
+                      )}
                       <p>
-                        Five questions, with an explanation after every answer. Your progress stays in
-                        this browser.
+                        Five questions, with an explanation after every answer. Your progress stays
+                        in this browser.
                       </p>
-                      <button className="primary" disabled={busy} onClick={() => startQuiz(false)}>
+                      <Button disabled={busy} onClick={() => startQuiz(false)}>
                         {quiz ? 'Try again' : 'Start atlas quiz'}
-                      </button>
+                      </Button>
                       {ai && (
-                        <button className="subtle" disabled={busy} onClick={() => startQuiz(true)}>
+                        <Button variant="outline" disabled={busy} onClick={() => startQuiz(true)}>
                           {busy ? 'Generating…' : `AI quiz · ${node.name}`}
-                        </button>
+                        </Button>
                       )}
                     </>
                   )}

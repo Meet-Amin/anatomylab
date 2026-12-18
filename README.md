@@ -2,9 +2,11 @@
 
 # AnatomyLab · 3D Anatomy Atlas
 
-**An interactive 3D human anatomy atlas — with a study lab, gesture control, and AI voice tutoring.**
+**Explore the body in 3D, from the full skeleton to a single neuron.**
 
-Explore the body region by region, isolate systems, take cross-sections, pin notes, and talk to a tutor that can actually move the model.
+Isolate a body system, slice through a structure, or ask the tutor to show how it works. Control the same model with a mouse, touch, hand gestures, or voice.
+
+[Quick start](#quick-start) · [Feature showcase](#feature-showcase) · [How it works](#how-it-works)
 
 ![AnatomyLab 3D anatomy atlas showing the full-body model, body systems panel, and study tools](docs/screenshots/atlas.png)
 
@@ -16,26 +18,31 @@ Explore the body region by region, isolate systems, take cross-sections, pin not
 
 </div>
 
-## Why AnatomyLab?
+## Quick start
 
-Most anatomy viewers stop at "here is a model." AnatomyLab connects the model to **how you study**:
+Use Node.js **22.12+** and a browser with **WebGL 2** and **`DecompressionStream`**.
 
-- **Explore naturally** — click a structure, search 3,400+ named concepts, or drill down through a curated hierarchy (`Head → Brain → Cerebrum → Frontal lobe`).
-- **Study actively** — a built-in lab with a tutor, animated physiology, zoomed-in micro lessons, and scored quizzes with explanations.
-- **Control without touching** — hand tracking turns gestures into rotation, zoom, selection, and layer separation.
-- **Ask in plain language** — type or speak questions, and let the AI tutor navigate and demonstrate the model for you.
-- **Go hands-on** — annotate structures, measure distances, and edit parts directly in 3D.
+```sh
+npm ci
+npm run dev
+```
+
+Open **[localhost:5173](http://localhost:5173)**. The atlas, study exercises, hand tracking, and built-in tutor work without an API key.
+
+**Try a lesson:** Open [the brain](http://localhost:5173/#brain), select **Cerebrum → Frontal lobe**, then open **Study lab → Micro → Neuron**. Follow the impulse along the axon. Switch to **Quiz** for a five-question review.
 
 ## Feature showcase
 
 ### 1. Explore the atlas
 
 - **2,248 meshes** across **eight body systems** (muscular, skeletal, nervous, circulatory, respiratory, digestive, urinary, lymphatic), with system isolation, per-system visibility, opacity control, and layer labels.
-- **Search and Library** — press `/` or `⌘K`, jump to any structure by name, or start from the region menu.
+- **Search and Library** — press `/` or `Ctrl/⌘ + K` to search 2,342 atlas entries. Use ↑ and ↓ to navigate, then Enter to open a result. Copy the URL to share a structure.
 - **Clinical connections** — key structures include short notes on related conditions (e.g., stroke, tachycardia, asthma) with direct links into comparisons.
 - **Simple controls** — drag to rotate, scroll/pinch to zoom, use Front/Back/Left/Right/Top/Oblique views, fullscreen, and one-click reset.
 
-![Brain structure detail view with labels, clinical connections, and explore deeper links](docs/screenshots/brain.png)
+| Structure detail | Anatomy search |
+| --- | --- |
+| ![Brain with labels for the cerebrum, cerebellum and brainstem](docs/screenshots/brain.png) | ![Search with organ shortcuts and keyboard navigation](docs/screenshots/search.png) |
 
 ### 2. Study lab
 
@@ -43,14 +50,16 @@ Open **Study lab** beside **Labels**. All four tabs share the same 3D viewport:
 
 | Tab | What it does |
 | --- | --- |
-| **Tutor** | Ask questions about the current structure, or give commands like “Show me the brain”, “Explain the frontal lobe”, “Play blood flow”, or “Quiz me”. Works offline with the built-in guide and browser speech; uses live AI when configured. |
+| **Tutor** | Ask “What does this do?” about the current selection, or give commands like “Show me the brain”, “Play blood flow”, or “Quiz me”. The built-in guide reads from the atlas. Browser speech recognition may use an online service. |
 | **Motion** | Play, pause, and slow down illustrative animations: heartbeat (compare **72 vs 120 bpm**), breathing, blood circulation, neural impulse, asthma, and ischemic stroke. |
 | **Micro** | Follow guided micro-scale pathways — brain to DNA, heart muscle to cardiomyocyte, lungs to alveoli — with enlarged schematic diagrams. |
 | **Quiz** | Five-question multiple-choice rounds with instant feedback and explanations. Atlas quizzes work offline; topic-specific AI quizzes appear when configured. |
 
 Lesson completion and quiz scores persist in browser storage.
 
-![Study lab Motion tab showing the beating heart with 72 and 120 bpm comparison controls](docs/screenshots/study-lab.png)
+| Motion · heartbeat comparison | Micro · neural pathway |
+| --- | --- |
+| ![Heartbeat controls for 72 and 120 bpm](docs/screenshots/study-lab.png) | ![Enlarged neuron and progress through the neural pathway](docs/screenshots/neuron.png) |
 
 ### 3. Voice and AI tutor
 
@@ -83,18 +92,13 @@ Point at a text field to open the gesture keyboard, or at a color/section plane 
 - **Edit model** — move, resize, rotate, and recolor meshes, or explode and recolor the whole model. Edits apply to the current view.
 - **Bookmarks** — save structures for quick return; notes and bookmarks persist in `localStorage`.
 
-## Quick start
+## How it works
 
-**Requirements:** Node **22.12+** and a browser with **WebGL 2** and **`DecompressionStream`**.
+- **3D rendering:** The browser decompresses 16 geometry chunks and builds a searchable hierarchy. Three.js renders on demand when the view changes, skips fine geometry while orbiting large assemblies, and restores it when the camera settles.
+- **Hands-free interaction:** A MediaPipe worker tracks hand landmarks. The application maps gestures to the same native controls used by a mouse or keyboard. A dwell lock prevents selecting a second structure when the view changes under the pointer.
+- **Interface:** Local JSX adaptations of shadcn/ui controls use the atlas CSS theme. Motion animates panels and feedback, and a Magic UI Number Ticker displays quiz scores. These transitions respect reduced-motion preferences and run independently of the WebGL scene.
 
-```sh
-npm ci
-npm run dev
-```
-
-Open **http://localhost:5173**.
-
-For a production build:
+## Production build
 
 ```sh
 npm run build
@@ -103,15 +107,7 @@ npm start
 
 The server uses `PORT` if set, otherwise `5173`. Serve over HTTPS on any device other than localhost (required for camera and microphone features).
 
-### Try it in 60 seconds
-
-1. Select **Head → Brain → Cerebrum → Frontal lobe**, then pick a named fold. Use the back arrow to go up or the location menu to switch regions.
-2. Toggle systems in the **Body systems** panel, or click a system name to isolate it; adjust **Model opacity**.
-3. Press `/` and search for **Heart**, then open **Study lab → Motion** and compare the **72** and **120 bpm** heartbeat.
-4. Try **Hand tracking** from the top bar, hold up a hand, and point at a structure.
-5. In **Study lab → Tutor**, type “Explain the frontal lobe” or “Show me the brain”.
-
-## Configuration
+## Optional AI configuration
 
 Create a `.env` file in the project root:
 
@@ -133,7 +129,8 @@ Without a key, the app still runs with local explanations, browser speech, all a
 
 | Layer | Tools |
 | --- | --- |
-| UI | React 19, Lucide icons, Inter variable font |
+| UI | React 19, shadcn/ui adaptations, Lucide icons, Inter variable font |
+| UI animation | Motion, adapted Magic UI Number Ticker |
 | 3D | Three.js, custom shaders and viewer |
 | Build | Vite 8 |
 | Server | Express 5, `dotenv` |
@@ -147,18 +144,20 @@ Without a key, the app still runs with local explanations, browser speech, all a
 ├── index.html
 ├── server.js              # Express server, Vite middleware, OpenAI proxy endpoints
 ├── src/
+│   ├── ui/                # Shared controls, transitions and score ticker
 │   ├── gestures.js        # Hand landmark recognizer and tracking overlay
 │   ├── interaction.js     # Voice control and MediaPipe hand tracking
 │   ├── tracker.worker.js  # MediaPipe worker
 │   └── atlas/
 │       ├── App.jsx        # Atlas shell, panels, tools, dialogs
+│       ├── StructureSearch.jsx # Ranked search and keyboard navigation
 │       ├── viewer.js      # Three.js atlas viewer and shaders
 │       ├── data.js        # Atlas loading and hierarchy construction
 │       ├── StudyLab.jsx   # Tutor, Motion, Micro, Quiz tabs
 │       ├── models.js      # Enlarged teaching diagrams and animations
 │       ├── study.js       # Commands, local quiz, micro paths
 │       ├── listener.js    # Continuous speech recognition
-│       ├── HandControls.jsx, motion.js, hands.css, atlas.css, ...
+│       └── HandControls.jsx, motion.js, hands.css, atlas.css, ...
 ├── public/
 │   ├── atlas/             # ~37 MB compressed geometry, manifests, images, attribution
 │   ├── hand_landmarker.task
@@ -180,6 +179,6 @@ Covers the atlas gesture controls, continuous voice-listener behavior, study com
 - Selected supplemental meshes derive from BodyParts3D 3.0 conversions and are distributed under **CC BY-SA 2.1 Japan**.
 - Earlier releases included female reference anatomy from HuBMAP/Human Reference Atlas (CC BY 4.0); those historical assets are not part of the current release.
 
-See [`public/atlas/ATTRIBUTION.md`](public/atlas/ATTRIBUTION.md) for full sources, modifications, and license details.
+See [anatomy sources and modifications](public/atlas/ATTRIBUTION.md) and [interface credits and licenses](public/THIRD_PARTY_NOTICES.md).
 
 The displayed 2,248 meshes and eight system filters are curated educational groupings, not a complete anatomical classification. Anatomy, measurements, motion comparisons, and clinical examples are for education only and are not patient-specific or clinically validated.

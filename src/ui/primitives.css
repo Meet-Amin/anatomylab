@@ -1,0 +1,70 @@
+[data-slot='button']:not(:disabled):active {
+  filter: brightness(0.92);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+[data-slot='button'] {
+  flex-shrink: 0;
+  font-weight: 550;
+  line-height: 1.4;
+}
+.actions [data-slot='button'] {
+  flex-shrink: 1;
+}
+[data-slot='button'] svg {
+  pointer-events: none;
+}
+[data-slot='button'][data-variant='outline'][aria-pressed='true'] {
+  color: var(--accent);
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+[data-slot='input'],
+[data-slot='textarea'] {
+  width: 100%;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--control-line);
+  background: var(--inset);
+  flex: none;
+  transition:
+    border-color 150ms,
+    box-shadow 150ms;
+}
+:is([data-slot='input'], [data-slot='textarea'])::placeholder {
+  color: var(--muted);
+}
+:is([data-slot='input'], [data-slot='textarea']):focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  outline: none;
+}
+[data-slot='card'] {
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--inset);
+  overflow-wrap: anywhere;
+}
+[data-slot='card'] h3:first-child {
+  margin-top: 0;
+}
+[data-slot='card'] p:last-child {
+  margin-bottom: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .atlas *,
+  .atlas *::before,
+  .atlas *::after,
+  .air-overlay * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

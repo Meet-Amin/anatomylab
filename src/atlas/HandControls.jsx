@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { Hand, LoaderCircle, X, Delete, CaseSensitive } from 'lucide-react'
 import { hands } from '../interaction'
 import { drawTracking } from '../gestures'
+import { IconButton } from '../ui/primitives'
 import { atlasMotion } from './motion'
 import './hands.css'
 
@@ -30,9 +31,7 @@ function Keyboard({ input, close }) {
       <section className="panel air-keys" role="dialog" aria-label="Gesture keyboard">
         <h2>
           {input.placeholder || 'Type'}
-          <button className="icon" aria-label="Close keyboard" onClick={close}>
-            <X />
-          </button>
+          <IconButton icon={X} name="Close keyboard" onClick={close} />
         </h2>
         <output>{text || 'Point at a key and hold'}</output>
         {['1234567890', 'qwertyuiop', 'asdfghjkl', 'zxcvbnm.,?'].map((row) => (
@@ -100,14 +99,23 @@ export default function HandControls({ actions, ready }) {
       if (!element || element.disabled) return
       const range = element.closest('.range')?.querySelector('input')
       const key = range || element
-      const name = element.getAttribute('aria-label') || element.innerText?.trim() || element.placeholder
+      const name =
+        element.getAttribute('aria-label') || element.innerText?.trim() || element.placeholder
       function activate() {
         if (range) return setRange(range, point.x)
         if (element.matches('select')) {
           element.selectedIndex = (element.selectedIndex + 1) % element.options.length
           element.dispatchEvent(new Event('change', { bubbles: true }))
         } else if (element.matches('input[type=color]')) {
-          const colors = ['#43e0cd', '#e7bb61', '#d45e56', '#9088ec', '#ed9fc5', '#f5f5f5', '#528ce0']
+          const colors = [
+            '#43e0cd',
+            '#e7bb61',
+            '#d45e56',
+            '#9088ec',
+            '#ed9fc5',
+            '#f5f5f5',
+            '#528ce0',
+          ]
           inputValue(element, colors[(colors.indexOf(element.value) + 1) % colors.length])
         } else if (element.matches('input,textarea')) setKeyboard(element)
         else element.click()
@@ -233,18 +241,14 @@ export default function HandControls({ actions, ready }) {
                 <span className="hand-live" />
                 <span>{status === 'starting' ? 'Starting camera…' : notice}</span>
                 {!keyboard && !actions.modal && <button onClick={actions.guide}>Guide</button>}
-                <button className="icon" aria-label="Stop tracking" onClick={stop}>
-                  <X />
-                </button>
+                <IconButton icon={X} name="Stop tracking" onClick={stop} />
               </div>
             </>
           )}
           {error && (
             <div role="alert" className="hand-error panel">
               {error}
-              <button className="icon" aria-label="Dismiss" onClick={() => setError('')}>
-                <X />
-              </button>
+              <IconButton icon={X} name="Dismiss" onClick={() => setError('')} />
             </div>
           )}
           {keyboard && <Keyboard input={keyboard} close={() => setKeyboard(null)} />}
