@@ -108,13 +108,13 @@ export default function HandControls({ actions, ready }) {
           element.dispatchEvent(new Event('change', { bubbles: true }))
         } else if (element.matches('input[type=color]')) {
           const colors = [
-            '#43e0cd',
-            '#e7bb61',
-            '#d45e56',
-            '#9088ec',
-            '#ed9fc5',
-            '#f5f5f5',
-            '#528ce0',
+            '#e4b263',
+            '#b54125',
+            '#d9c7a3',
+            '#8c9a6b',
+            '#c97b63',
+            '#f5f0e6',
+            '#5f7f8c',
           ]
           inputValue(element, colors[(colors.indexOf(element.value) + 1) % colors.length])
         } else if (element.matches('input,textarea')) setKeyboard(element)
@@ -173,7 +173,7 @@ export default function HandControls({ actions, ready }) {
           hover?.setAttribute('data-aim', '')
         }
         setNotice(frame.message)
-        if (overlay.current) drawTracking(overlay.current, frame, '#44f3da')
+        if (overlay.current) drawTracking(overlay.current, frame, '#e4b263')
       },
     })
     function fail(e) {

@@ -72,7 +72,7 @@ void main(){
     + vec3(.28,.35,.48)*max(0.,fill);
   vec3 c=base*light+gloss*vec3(.12,.1,.09)+rim*vec3(.12,.27,.37);
   c*=1.-.77*ao;
-  gl_FragColor=vec4(mix(c,vec3(.06,.95,.85),highlight),alpha);
+  gl_FragColor=vec4(mix(c,vec3(.94,.71,.38),highlight),alpha);
   #include <colorspace_fragment>
 }`
 

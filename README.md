@@ -65,9 +65,9 @@ Lesson completion and quiz scores persist in browser storage.
 | --- | --- |
 | ![Heartbeat controls for 72 and 120 bpm](docs/screenshots/study-lab.png) | ![Enlarged neuron and progress through the neural pathway](docs/screenshots/neuron.png) |
 
-| Browse by region | Practice quiz |
+| Browse the library | Practice quiz |
 | --- | --- |
-| ![Anatomy library organized by body region](docs/screenshots/library.png) | ![Five-question practice quiz](docs/screenshots/quiz.png) |
+| ![Anatomy library grouped by body system](docs/screenshots/library.png) | ![Five-question practice quiz](docs/screenshots/quiz.png) |
 
 ### 3. Voice and AI tutor
 
@@ -106,7 +106,7 @@ Point at a text field to open the gesture keyboard, or at a color/section plane 
 
 - **3D rendering:** The browser decompresses 16 geometry chunks and builds a searchable hierarchy. Three.js renders on demand when the view changes, skips fine geometry while orbiting large assemblies, and restores it when the camera settles.
 - **Hands-free interaction:** A MediaPipe worker tracks hand landmarks. The application maps gestures to the same native controls used by a mouse or keyboard. A dwell lock prevents selecting a second structure when the view changes under the pointer.
-- **Interface:** Local JSX adaptations of shadcn/ui controls use the atlas CSS theme. Motion animates panels and feedback, and a Magic UI Number Ticker displays quiz scores. These transitions respect reduced-motion preferences and run independently of the WebGL scene.
+- **Interface:** A modern anatomical folio: warm paper reading pages, a carbon-green 3D workspace, hairline rules and ochre highlights. Instrument Serif, Inter Variable and IBM Plex Mono are self-hosted. Local JSX adaptations of shadcn/ui controls use the same theme; Motion animates panels and feedback, and a Magic UI Number Ticker displays quiz scores. These transitions respect reduced-motion preferences and run independently of the WebGL scene.
 
 ## Production build
 
@@ -139,7 +139,7 @@ Without a key, the app still runs with local explanations, browser speech, all a
 
 | Layer | Tools |
 | --- | --- |
-| UI | React 19, shadcn/ui adaptations, Lucide icons, Inter variable font |
+| UI | React 19, shadcn/ui adaptations, Lucide icons, self-hosted Instrument Serif, Inter Variable and IBM Plex Mono |
 | UI animation | Motion, adapted Magic UI Number Ticker |
 | 3D | Three.js, custom shaders and viewer |
 | Build | Vite 8 |
@@ -161,7 +161,8 @@ Without a key, the app still runs with local explanations, browser speech, all a
 │   └── atlas/
 │       ├── App.jsx        # Atlas shell, panels, tools, dialogs
 │       ├── LearningPages.jsx # Home, library, study and personal learning
-│       ├── editorial.css  # Reading and workspace themes
+│       ├── editorial.css  # Paper reading pages and carbon workspace themes
+│       ├── fonts.css      # Self-hosted Instrument Serif and IBM Plex Mono
 │       ├── StructureSearch.jsx # Ranked search and keyboard navigation
 │       ├── viewer.js      # Three.js atlas viewer and shaders
 │       ├── data.js        # Atlas loading and hierarchy construction
@@ -172,6 +173,7 @@ Without a key, the app still runs with local explanations, browser speech, all a
 │       └── HandControls.jsx, motion.js, hands.css, atlas.css, ...
 ├── public/
 │   ├── atlas/             # ~37 MB compressed geometry, manifests, images, attribution
+│   ├── fonts/             # Self-hosted Instrument Serif and IBM Plex Mono files
 │   ├── hand_landmarker.task
 │   └── wasm/              # Local MediaPipe runtime
 └── test/                  # Gesture, listening, and study-lab tests

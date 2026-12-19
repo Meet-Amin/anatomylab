@@ -45,6 +45,7 @@ import '@fontsource-variable/inter'
 import { all, systems, loadAtlas, loadIndex } from './data'
 import LearningPages from './LearningPages'
 import { createViewer } from './viewer'
+import './fonts.css'
 import './atlas.css'
 import HandControls from './HandControls'
 import StudyLab, { Playback } from './StudyLab'
@@ -165,11 +166,12 @@ function useStored(key, initial) {
 }
 function Logo() {
   return (
-    <svg className="logo" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-      <path d="M20 1 36 10 20 19 4 10Z" fill="#51efdc" />
-      <path d="M4 15 20 24 36 15V22L20 31 4 22Z" fill="#20c5bc" />
-      <path d="M4 26 20 35 36 26V30L20 39 4 30Z" fill="#158b9f" />
-      <path d="M20 24V31L36 22V15Z" fill="#16a99f" />
+    <svg className="logo" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+      <circle cx="14" cy="14" r="12.4" stroke="currentColor" strokeWidth="1.2" />
+      <path
+        d="M14 3.4c.95 6.2 4.4 9.65 10.6 10.6-6.2.95-9.65 4.4-10.6 10.6-.95-6.2-4.4-9.65-10.6-10.6C9.6 13.05 13.05 9.6 14 3.4Z"
+        fill="currentColor"
+      />
     </svg>
   )
 }
@@ -283,6 +285,7 @@ function Detail({ nodes, node, go, state, patch, save, saved, addNote, close, sh
   const disease = conditions[node.id]
   const links = [...node.children, ...(node.links || [])]
   const parts = node.parts.filter((p) => p.name.toLowerCase().includes(filter.toLowerCase()))
+  const layer = systems[node.parts[0]?.layer] || systems[node.parts[0]?.system]
   return (
     <section className="panel detail" ref={enterPanel}>
       <h2>
@@ -291,8 +294,12 @@ function Detail({ nodes, node, go, state, patch, save, saved, addNote, close, sh
         <Icon icon={X} name="Close details" onClick={close} />
       </h2>
       <div className="detail-content">
+        <div className="detail-kicker">
+          <span>{layer ? `${layer} system` : 'Atlas entry'}</span>
+          <span>{node.diagram ? 'Diagram' : 'Structure'}</span>
+        </div>
         <h1>{node.name}</h1>
-        <p>{node.text}</p>
+        <p className="detail-summary">{node.text}</p>
         <button className="study-link" onClick={() => showLab('Quiz')}>
           <GraduationCap />
           Practice quiz <ChevronRight />
@@ -715,8 +722,15 @@ function App() {
         <div className="backdrop" />
         <div className="stage" ref={host}>
           {node?.diagram && <span className="diagram-scale">Illustration · Not to scale</span>}
-          <div className="ring">
-            <div />
+          <div className="ring" aria-hidden="true">
+            <svg viewBox="0 0 720 220" fill="none">
+              <path className="ring-axis" d="M18 110h684M360 22v176" />
+              <ellipse cx="360" cy="110" rx="326" ry="82" />
+              <ellipse className="ring-dash" cx="360" cy="110" rx="280" ry="68" />
+              <ellipse cx="360" cy="110" rx="196" ry="47" />
+              <ellipse cx="360" cy="110" rx="108" ry="26" />
+              <circle cx="360" cy="110" r="2.6" />
+            </svg>
           </div>
           {markers.map((id) => (
             <div
@@ -1003,7 +1017,7 @@ function App() {
                       Part color
                       <input
                         type="color"
-                        value={edit.tint || '#38dfcd'}
+                        value={edit.tint || '#e4b263'}
                         onChange={(e) => adjust({ tint: e.target.value })}
                       />
                     </label>
@@ -1035,7 +1049,7 @@ function App() {
                       Structure color
                       <input
                         type="color"
-                        value={state.tint || '#38dfcd'}
+                        value={state.tint || '#e4b263'}
                         onChange={(e) => patch({ tint: e.target.value })}
                       />
                     </label>

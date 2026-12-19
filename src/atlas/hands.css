@@ -1,21 +1,49 @@
+/* Hand tracking — header toggle, status strip, gesture pointer and air keyboard */
+
 .hand-toggle {
   flex: none;
-  color: #c1cfdf;
-  padding: 0 12px;
-  height: 39px;
-  border: 1px solid #304054;
-  background: #162333;
-  border-radius: 10px;
-  font-size: 13px;
+  height: 34px;
+  padding: 0 8px 0 10px;
+  gap: 7px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #0d120f80;
+  color: #d6d2c6;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.hand-toggle svg {
+  width: 15px;
+  height: 15px;
+}
+.hand-toggle:hover {
+  background: #ebe6da0d;
+  border-color: var(--line-strong);
+  color: var(--text);
 }
 .hand-toggle[aria-pressed='true'] {
-  color: var(--accent);
-  border-color: #2d696a;
-  background: #123438;
+  color: var(--accent-strong);
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
 }
 .hand-toggle .lucide-loader-circle {
   animation: spin 1.4s linear infinite;
 }
+.hand-toggle .switch {
+  width: 22px;
+  height: 12px;
+  margin-left: 1px;
+}
+.hand-toggle .switch:after {
+  width: 8px;
+  height: 8px;
+}
+.hand-toggle[aria-pressed='true'] .switch:after {
+  left: 12px;
+}
+
 .hand-overlay {
   position: fixed;
   inset: 0;
@@ -23,48 +51,64 @@
   z-index: 100;
   width: 100vw;
   height: 100dvh;
-  filter: drop-shadow(0 1px 2px #01101d);
+  filter: drop-shadow(0 1px 2px #000000b3);
 }
 .hand-status,
 .hand-error {
   position: fixed;
   z-index: 30;
   left: var(--pad);
-  bottom: 21px;
+  bottom: 20px;
   display: flex;
-  gap: 11px;
+  gap: 10px;
   align-items: center;
-  max-width: min(390px, calc(100% - 30px));
-  font-size: 13px;
+  max-width: min(400px, calc(100% - 30px));
+  font-size: 12px;
   line-height: 1.5;
-  padding: 5px 5px 5px 15px;
-  color: #e1ebf5;
-  box-shadow: 0 3px 24px #0005;
+  color: var(--text);
+  background: #121714f2;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  box-shadow: 0 14px 40px #00000080;
+  backdrop-filter: blur(12px);
+}
+.hand-status {
+  padding: 5px 5px 5px 12px;
+}
+.hand-error {
+  padding: 10px 8px 10px 14px;
+  border-left: 2px solid #c95636;
+  font-size: 12.5px;
 }
 .hand-status button:not(.icon) {
+  padding: 6px;
+  color: var(--accent-strong);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.hand-status button:not(.icon):hover {
   color: var(--accent);
-  padding: 7px;
 }
 .hand-status > span:nth-child(2) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.hand-status .icon,
+.hand-error .icon {
+  width: 28px;
+  height: 28px;
+  color: var(--muted);
+}
 .hand-live {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 8px #43e0cd77;
   flex: none;
-}
-.hand-error {
-  padding: 13px 9px 13px 18px;
-}
-.hand-error .icon,
-.hand-status .icon {
-  height: 32px;
-  width: 32px;
 }
 body:has(.hand-status) .hint {
   display: none;
@@ -72,83 +116,130 @@ body:has(.hand-status) .hint {
 .hand-tips {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: 12px 20px;
-  line-height: 1.55;
+  gap: 11px 18px;
+  margin: 14px 0;
   font-size: 13px;
-  margin: 10px 0;
+  line-height: 1.55;
+  color: #b8b7ac;
 }
 .hand-tips b {
-  font-weight: 550;
-  color: var(--accent);
+  padding-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--accent-strong);
 }
+
 [data-aim] {
   outline: 2px solid var(--accent) !important;
   outline-offset: 2px;
-  background-color: #16434a !important;
-  color: white !important;
-  border-radius: 7px;
+  background-color: #263126 !important;
+  color: #f6f1e6 !important;
+  border-radius: 4px !important;
+  box-shadow: 0 0 0 4px #e4b2632e !important;
 }
+
+/* Gesture keyboard */
 .air-overlay {
   position: fixed;
   inset: 0;
   z-index: 25;
-  background: #030914de;
   display: grid;
   place-items: center;
+  padding: 14px;
+  background: #050806d9;
+  backdrop-filter: blur(7px);
 }
 .air-keys {
   width: min(96vw, 695px);
-  padding: 0 14px 16px;
   max-height: 92dvh;
+  padding: 0 14px 16px;
   overflow: auto;
+  background: #121714;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  box-shadow: 0 32px 90px #000000b3;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
 }
 .air-keys h2 {
-  margin: 0 -14px;
+  height: 54px;
+  margin: 0 -14px 16px;
+  padding: 0 8px 0 14px;
+  gap: 9px;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.air-keys h2 .icon {
+  margin-left: auto;
+  width: 30px;
+  height: 30px;
 }
 .air-keys output {
   display: block;
-  background: #0b1522;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font-size: 18px;
-  line-height: 1.4;
-  padding: 12px;
+  margin: 0 0 16px;
+  padding: 12px 13px;
+  min-height: 52px;
   max-height: 23vh;
   overflow: auto;
-  margin: 16px 0;
+  background: var(--inset);
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--accent);
+  border-radius: 3px;
+  color: var(--text);
+  font-size: 17px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .air-keys div {
   display: flex;
-  gap: clamp(3px, 1vw, 8px);
-  margin-top: 7px;
   justify-content: center;
+  gap: clamp(3px, 0.8vw, 7px);
+  margin-top: 6px;
 }
 .air-keys div button {
   flex: 1;
   min-width: 0;
-  max-width: 60px;
-  height: clamp(31px, 7vh, 56px);
-  border-radius: 8px;
-  background: #203043;
-  font-size: 17px;
+  max-width: 62px;
+  height: clamp(34px, 7vh, 54px);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: #1a211c;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 500;
 }
 .air-keys div button:hover {
-  background: #32495e;
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+  color: var(--accent-strong);
 }
 .air-keys .space {
   max-width: 240px;
 }
 .air-keys div:last-child button:last-child {
   max-width: 130px;
-  color: var(--accent);
+  border-color: var(--accent-line);
+  color: var(--accent-strong);
 }
-@media (max-width: 1170px) {
+
+@media (max-width: 1220px) {
+  .hand-toggle > span:first-of-type {
+    display: none;
+  }
   .hand-toggle {
     padding: 0 8px;
   }
-  .hand-toggle span {
-    display: none;
-  }
+}
+@media (max-width: 1170px) {
   .hand-status {
     bottom: 12px;
     max-width: 38vw;
@@ -156,42 +247,52 @@ body:has(.hand-status) .hint {
 }
 @media (max-width: 900px) {
   .hand-toggle {
-    border: 0;
-    background: none;
+    border-color: transparent;
+    background: transparent;
+  }
+  .hand-toggle[aria-pressed='true'] {
+    background: var(--accent-soft);
+    border-color: var(--accent-line);
   }
   .hand-status {
     left: 50%;
+    bottom: 4px;
     transform: translateX(-50%);
     max-width: 96vw;
-    bottom: 4px;
     width: max-content;
-    font-size: 12px;
+    font-size: 11.5px;
     gap: 7px;
-    padding: 1px 4px 1px 10px;
+    padding: 2px 4px 2px 10px;
   }
   body:has(.hand-status) .atlas main {
     height: calc(100dvh - var(--head) - 40px);
   }
 }
-@media (max-width: 390px) {
-  header {
-    padding-inline: 8px;
-    gap: 1px;
-  }
-  .hand-toggle,
-  header > .icon {
+@media (max-width: 440px) {
+  .hand-toggle {
     width: 32px;
     padding: 0;
   }
+  .hand-toggle .switch {
+    display: none;
+  }
+  .hand-status {
+    bottom: 3px;
+  }
+  .hand-error {
+    left: 10px;
+    bottom: 10px;
+    max-width: calc(100% - 20px);
+  }
   .air-keys {
-    padding-inline: 7px;
+    padding-inline: 8px;
+  }
+  .air-keys h2 {
+    margin-inline: -8px;
+    padding-inline: 8px;
   }
 }
 @media (max-width: 350px) {
-  .brand {
-    font-size: 0;
-    gap: 0;
-  }
   .hand-tips {
     grid-template-columns: 1fr;
     gap: 6px;
