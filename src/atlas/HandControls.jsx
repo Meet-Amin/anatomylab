@@ -173,7 +173,7 @@ export default function HandControls({ actions, ready }) {
           hover?.setAttribute('data-aim', '')
         }
         setNotice(frame.message)
-        if (overlay.current) drawTracking(overlay.current, frame, '#e4b263')
+        if (overlay.current) drawTracking(overlay.current, frame)
       },
     })
     function fail(e) {
