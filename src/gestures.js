@@ -59,11 +59,22 @@ export function recognizer() {
   }
 }
 
+// Scale only the overlay, keeping the active gesture point under the cursor.
+const displayPalm = 72
+function displayPoints({ points, tip, palm }, mode) {
+  const pivot = mode === 'rotate' || mode === 'reset' || mode === 'spread' ? palm : tip
+  const scale = displayPalm / Math.max(1, distance(points[0], points[9]), distance(points[5], points[17]))
+  return points.map(({ x, y }) => ({
+    x: pivot.x + (x - pivot.x) * scale,
+    y: pivot.y + (y - pivot.y) * scale,
+  }))
+}
+
 // Merge the palm and tapered fingers before tinting, so folded fingers
 // stay as transparent as the rest of the hand.
 let silhouette
 function glassHand(ctx, points) {
-  const size = Math.max(1, distance(points[0], points[9]), distance(points[5], points[17]))
+  const size = displayPalm
   const xs = points.map((p) => p.x)
   const ys = points.map((p) => p.y)
   const pad = size * 0.38 + 4
@@ -152,7 +163,7 @@ export function drawTracking(canvas, { hands, mode, anchor, progress }, accent =
   }
   const ctx = canvas.getContext('2d')
   ctx.clearRect(0, 0, canvas.width, canvas.height)
-  for (const { points } of hands) glassHand(ctx, points)
+  for (const hand of hands) glassHand(ctx, displayPoints(hand, mode))
   ctx.save()
   ctx.lineWidth = 1.5
   ctx.strokeStyle = '#f5fcffcc'
