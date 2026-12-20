@@ -67,6 +67,7 @@ export function recognizer() {
 // overlay independent of the atlas WebGL context.
 let glass
 function makeGlass() {
+  const displayScale = 2
   const resolution = 2
   const size = 288 * resolution
   const canvas = document.createElement('canvas')
@@ -167,8 +168,14 @@ function makeGlass() {
     const usePalm = mode === 'rotate' || mode === 'reset' || mode === 'spread'
     const anchor = usePalm ? palm : tip
     const pivot = p[usePalm ? 9 : 8]
-    overlay.drawImage(canvas, anchor.x - pivot.x / resolution, anchor.y - pivot.y / resolution,
-      size / resolution, size / resolution)
+    const scaleToScreen = displayScale / resolution
+    overlay.drawImage(
+      canvas,
+      anchor.x - pivot.x * scaleToScreen,
+      anchor.y - pivot.y * scaleToScreen,
+      size * scaleToScreen,
+      size * scaleToScreen,
+    )
   }
 }
 
