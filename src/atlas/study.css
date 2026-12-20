@@ -25,7 +25,7 @@
   line-height: 1.5;
   z-index: 10;
   color: var(--text);
-  background: #141a16f5;
+  background: color-mix(in srgb, var(--surface) 96%, transparent);
   border: 1px solid var(--line-strong);
   box-shadow: 0 16px 44px #00000073;
 }
@@ -410,7 +410,7 @@
   font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #ebe6da6b;
+  color: var(--dim);
   pointer-events: none;
   white-space: nowrap;
 }

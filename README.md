@@ -108,6 +108,19 @@ Point at a text field to open the gesture keyboard, or at a color/section plane 
 - **Hands-free interaction:** A MediaPipe worker tracks hand landmarks. The application maps gestures to the same native controls used by a mouse or keyboard. A dwell lock prevents selecting a second structure when the view changes under the pointer.
 - **Interface:** A modern anatomical folio: warm paper reading pages, a carbon-green 3D workspace, hairline rules and ochre highlights. Instrument Serif, Inter Variable and IBM Plex Mono are self-hosted. Local JSX adaptations of shadcn/ui controls use the same theme; Motion animates panels and feedback, and a Magic UI Number Ticker displays quiz scores. These transitions respect reduced-motion preferences and run independently of the WebGL scene.
 
+### Design theme previews
+
+The default **Folio** interface ships with three complete alternative skins. Preview them with a query parameter; no files or settings need to change.
+
+| Theme | Preview | Direction |
+| --- | --- | --- |
+| **Folio** (default) | [`/?themes=1`](http://localhost:5173/?themes=1) | Warm paper reading pages, carbon-green workspace, ochre highlights, Instrument Serif |
+| **Swiss Clinical** | [`/?theme=swiss`](http://localhost:5173/?theme=swiss) | Bright teaching-hospital journal: Inter display, signal red, neutral black, 2px corners |
+| **Nocturne Museum** | [`/?theme=nocturne`](http://localhost:5173/?theme=nocturne) | After-hours gallery: dark umber paper, antique brass, Instrument Serif, 4px corners |
+| **Blueprint** | [`/?theme=blueprint`](http://localhost:5173/?theme=blueprint) | Surgical planning sheet: vellum grid, cobalt ink, uppercase IBM Plex Mono, 2px corners |
+
+Add `?themes=1` to any preview URL (for example `/?theme=nocturne&themes=1`) to show a floating switcher that applies each theme in place. The theme query is preserved across hash navigation, and removing it returns to Folio. Overrides live in `src/atlas/themes.css`.
+
 ## Production build
 
 ```sh
@@ -162,6 +175,7 @@ Without a key, the app still runs with local explanations, browser speech, all a
 │       ├── App.jsx        # Atlas shell, panels, tools, dialogs
 │       ├── LearningPages.jsx # Home, library, study and personal learning
 │       ├── editorial.css  # Paper reading pages and carbon workspace themes
+│       ├── themes.css     # Swiss Clinical, Nocturne Museum and Blueprint preview skins
 │       ├── fonts.css      # Self-hosted Instrument Serif and IBM Plex Mono
 │       ├── StructureSearch.jsx # Ranked search and keyboard navigation
 │       ├── viewer.js      # Three.js atlas viewer and shaders

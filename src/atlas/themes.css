@@ -1,0 +1,787 @@
+/* --------------------------------------------------------------------------
+   AnatomyLab — theme previews
+   Activate with ?theme=swiss | nocturne | blueprint (or use ?themes=1 to
+   show the preview switcher). The default folio theme lives in
+   editorial.css; every variant below is scoped so it cannot leak into it.
+   -------------------------------------------------------------------------- */
+
+/* Preview switcher (only rendered when ?themes=1) */
+.theme-picker {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 4px 4px 11px;
+  border: 1px solid var(--line-strong, #ebe6da33);
+  border-radius: 5px;
+  background: #0d120ff2;
+  color: var(--muted, #a0a59b);
+  box-shadow: 0 14px 36px #00000080;
+  backdrop-filter: blur(10px);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.theme-picker span {
+  margin-right: 5px;
+}
+.theme-picker button {
+  min-height: 26px;
+  padding: 0 8px;
+  border-radius: 3px;
+  color: var(--text, #ebe6da);
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
+.theme-picker button:hover {
+  background: #ebe6da14;
+  color: var(--accent-strong, #f0c37c);
+}
+.theme-picker button[aria-pressed='true'] {
+  background: var(--accent, #e4b263);
+  color: var(--accent-ink, #1a1409);
+}
+
+/* --------------------------------------------------------------------------
+   1 · Swiss Clinical
+   Bright teaching-hospital journal · Inter display · signal red · neutral black
+   -------------------------------------------------------------------------- */
+
+html[data-theme='swiss'] {
+  --font-serif: 'Inter Variable', 'Inter', system-ui, sans-serif;
+  --grain: none;
+  color-scheme: dark;
+  --bg: #0c0d0c;
+  --text: #f3f1ea;
+  --accent: #ff5b3d;
+  --accent-strong: #ff7d63;
+  --accent-ink: #170906;
+  --accent-line: #ff5b3d66;
+  --accent-soft: #ff5b3d1c;
+  --muted: #a6a9a1;
+  --dim: #7f837b;
+  --line: #f3f1ea1f;
+  --line-strong: #f3f1ea33;
+  --control-line: #f3f1ea30;
+  --surface: #131513;
+  --surface-raised: #181b18;
+  --inset: #0b0d0c;
+  --radius: 2px;
+  --ink: var(--text);
+}
+html[data-theme='swiss'] .editorial,
+html[data-theme='swiss'] .pages,
+html[data-theme='swiss'] .assessment,
+html[data-theme='swiss'] .detail {
+  color-scheme: light;
+  --paper: #f1f2ee;
+  --paper-bright: #fbfbf8;
+  --paper-deep: #e7e9e3;
+  --ink: #101311;
+  --ink-soft: #3a413d;
+  --text: #101311;
+  --accent: #c7321f;
+  --accent-strong: #a62818;
+  --accent-ink: #ffffff;
+  --accent-soft: #fbe8e4;
+  --accent-line: #e8ada3;
+  --line: #dcded8;
+  --line-strong: #b9bdb5;
+  --control-line: #c2c6be;
+  --muted: #5b635e;
+  --dim: #666d67;
+  --surface: #fbfbf8;
+  --inset: #f6f6f3;
+  --radius: 2px;
+  color: var(--ink);
+}
+html[data-theme='swiss'] .overlay {
+  background: #070807c7;
+  --accent: #ff5b3d;
+  --accent-strong: #ff7d63;
+  --accent-ink: #170906;
+  --accent-line: #ff5b3d66;
+  --accent-soft: #ff5b3d1c;
+  --line: #f3f1ea1f;
+  --line-strong: #f3f1ea33;
+  --control-line: #f3f1ea30;
+  --muted: #a6a9a1;
+  --dim: #7f837b;
+  --surface: #151715;
+  --inset: #0c0e0d;
+  --text: #f3f1ea;
+}
+html[data-theme='swiss'] .overlay .panel.dialog {
+  background: #121412;
+}
+html[data-theme='swiss'] .pages ::selection,
+html[data-theme='swiss'] .detail ::selection {
+  background: #c7321f29;
+}
+
+/* Swiss typography */
+html[data-theme='swiss'] .brand {
+  font-weight: 600;
+  font-size: 24px;
+  letter-spacing: -0.04em;
+}
+html[data-theme='swiss'] .brand b {
+  font-style: normal;
+  font-weight: 600;
+}
+html[data-theme='swiss'] .pages h1 {
+  font-weight: 600;
+  font-size: clamp(42px, 4.9vw, 74px);
+  line-height: 0.97;
+  letter-spacing: -0.048em;
+}
+html[data-theme='swiss'] .pages h1 em {
+  font-style: normal;
+  font-weight: 600;
+}
+html[data-theme='swiss'] .pages h2,
+html[data-theme='swiss'] .learning h1,
+html[data-theme='swiss'] .learn-block h2 {
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+html[data-theme='swiss'] .system-copy b,
+html[data-theme='swiss'] .pathway-title,
+html[data-theme='swiss'] .mode-card strong,
+html[data-theme='swiss'] .entry-list .entry,
+html[data-theme='swiss'] .plain-list .entry {
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+html[data-theme='swiss'] .system-copy b {
+  font-size: clamp(19px, 1.6vw, 23px);
+}
+html[data-theme='swiss'] .pathway-title {
+  font-size: clamp(19px, 1.9vw, 25px);
+}
+html[data-theme='swiss'] .mode-card strong {
+  font-size: clamp(21px, 2vw, 27px);
+}
+html[data-theme='swiss'] .hero-actions .cta-primary {
+  border-radius: 2px;
+}
+html[data-theme='swiss'] .hero:after,
+html[data-theme='swiss'] .home-systems::before {
+  display: none;
+}
+html[data-theme='swiss'] .systems-index button:hover,
+html[data-theme='swiss'] .entry.pathway:hover {
+  background: #e9ebe6;
+}
+html[data-theme='swiss'] .system-art img {
+  filter: drop-shadow(0 14px 14px rgba(20, 24, 20, 0.14));
+}
+html[data-theme='swiss'] .plate svg {
+  stroke: #8a9089;
+}
+html[data-theme='swiss'] .detail-content h1,
+html[data-theme='swiss'] .study-content h1,
+html[data-theme='swiss'] .assessment h1 {
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+html[data-theme='swiss'] .assessment .study-panel > h2,
+html[data-theme='swiss'] .overlay .dialog h2 {
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+html[data-theme='swiss'] .score-big,
+html[data-theme='swiss'] .assessment .score strong {
+  font-weight: 600;
+  letter-spacing: -0.055em;
+}
+
+/* Swiss workspace chrome */
+html[data-theme='swiss'] .explorer .backdrop {
+  background:
+    radial-gradient(ellipse 54% 74% at var(--mid) 43%, #272a28 0%, #171917 45%, #0a0b0a 100%);
+}
+html[data-theme='swiss'] .explorer .backdrop:after {
+  opacity: 0.16;
+}
+html[data-theme='swiss'] .explorer .labels,
+html[data-theme='swiss'] .explorer .study-launch,
+html[data-theme='swiss'] .explorer .stack,
+html[data-theme='swiss'] .explorer .camera,
+html[data-theme='swiss'] .explorer .fullscreen {
+  background: #111311d9;
+}
+html[data-theme='swiss'] .explorer .study-launch {
+  background: var(--accent);
+}
+html[data-theme='swiss'] .explorer .study-launch:hover,
+html[data-theme='swiss'] .explorer .study-launch[aria-pressed='true'] {
+  background: var(--accent-strong);
+}
+html[data-theme='swiss'] .explorer .labels:hover {
+  background: #1a1d1a;
+}
+html[data-theme='swiss'] .explorer .labels[aria-pressed='true'] {
+  background: var(--accent-soft);
+}
+html[data-theme='swiss'] .explorer .popup {
+  background: #151715;
+}
+html[data-theme='swiss'] .explorer .tool-panel {
+  background: #111311f5;
+}
+html[data-theme='swiss'] .explorer .layers {
+  background: #111311f2;
+}
+html[data-theme='swiss'] .explorer .stack .icon {
+  color: #aeb0a9;
+}
+html[data-theme='swiss'] .explorer .stack .icon::after {
+  background: #181b18;
+}
+html[data-theme='swiss'] .marker button {
+  background: #101210d9;
+}
+html[data-theme='swiss'] .marker circle {
+  fill: #101210d9;
+}
+html[data-theme='swiss'] .switch:after {
+  background: #d5d4cc;
+}
+html[data-theme='swiss'] [aria-pressed='true'] .switch:after {
+  background: #170906;
+}
+html[data-theme='swiss'] .explorer .hint {
+  color: #f3f1ea66;
+}
+
+/* --------------------------------------------------------------------------
+   2 · Nocturne Museum
+   After-hours gallery · dark umber paper · antique brass · Instrument Serif
+   -------------------------------------------------------------------------- */
+
+html[data-theme='nocturne'] {
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+  color-scheme: dark;
+  --bg: #0d0b09;
+  --text: #eee6d6;
+  --accent: #d8a85a;
+  --accent-strong: #efc57f;
+  --accent-ink: #1c1407;
+  --accent-line: #d8a85a66;
+  --accent-soft: #d8a85a1c;
+  --muted: #a39a8b;
+  --dim: #857d70;
+  --line: #eee6d61f;
+  --line-strong: #eee6d633;
+  --control-line: #eee6d630;
+  --surface: #15120e;
+  --surface-raised: #1c1813;
+  --inset: #0f0d0a;
+  --radius: 4px;
+  --ink: var(--text);
+}
+html[data-theme='nocturne'] .editorial,
+html[data-theme='nocturne'] .pages,
+html[data-theme='nocturne'] .assessment,
+html[data-theme='nocturne'] .detail {
+  color-scheme: dark;
+  --paper: #1a1712;
+  --paper-bright: #13110d;
+  --paper-deep: #221d16;
+  --ink: #efe7d7;
+  --ink-soft: #c6bdac;
+  --text: #efe7d7;
+  --accent: #d8a85a;
+  --accent-strong: #efc57f;
+  --accent-ink: #1b1408;
+  --accent-soft: #d8a85a1f;
+  --accent-line: #d8a85a66;
+  --line: #efe7d71f;
+  --line-strong: #efe7d736;
+  --control-line: #efe7d730;
+  --muted: #a39a8b;
+  --dim: #948a7a;
+  --surface: #1a1712;
+  --inset: #100e0b;
+  --radius: 4px;
+  color: var(--ink);
+}
+html[data-theme='nocturne'] .overlay {
+  background: #070504c7;
+  --accent: #d8a85a;
+  --accent-strong: #efc57f;
+  --accent-ink: #1b1408;
+  --accent-line: #d8a85a66;
+  --accent-soft: #d8a85a1c;
+  --line: #eee6d61f;
+  --line-strong: #eee6d636;
+  --control-line: #eee6d630;
+  --muted: #a39a8b;
+  --dim: #857d70;
+  --surface: #17140f;
+  --inset: #100e0b;
+  --text: #eee6d6;
+}
+html[data-theme='nocturne'] .overlay .panel.dialog {
+  background: #191510;
+}
+html[data-theme='nocturne'] .pages ::selection,
+html[data-theme='nocturne'] .detail ::selection {
+  background: #d8a85a33;
+}
+
+/* Nocturne paper surfaces */
+html[data-theme='nocturne'] .hero:after {
+  opacity: 0.2;
+}
+html[data-theme='nocturne'] .home-systems::before {
+  opacity: 0.1;
+}
+html[data-theme='nocturne'] .editorial .icon:hover {
+  background: #efe7d70f;
+}
+html[data-theme='nocturne'] .detail h2 .icon:hover,
+html[data-theme='nocturne'] .assessment .study-panel > h2 .icon:hover {
+  background: #efe7d70f;
+}
+html[data-theme='nocturne'] .hero-actions .cta-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+html[data-theme='nocturne'] .hero-actions .cta-primary:hover {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  color: var(--accent-ink);
+}
+html[data-theme='nocturne'] .systems-index button:hover,
+html[data-theme='nocturne'] .entry.pathway:hover {
+  background: #1f1b14;
+}
+html[data-theme='nocturne'] .mode-card:hover {
+  background: var(--paper);
+}
+html[data-theme='nocturne'] .system-art img {
+  filter: drop-shadow(0 16px 18px rgba(0, 0, 0, 0.5));
+}
+html[data-theme='nocturne'] .plate img {
+  filter: drop-shadow(0 28px 32px rgba(0, 0, 0, 0.55));
+}
+html[data-theme='nocturne'] .plate svg {
+  stroke: #8d8374;
+}
+html[data-theme='nocturne'] .plate circle {
+  fill: #1a1712;
+}
+html[data-theme='nocturne'] .library-tools [data-slot='input'] {
+  background: #17140f;
+}
+html[data-theme='nocturne'] .assessment .answer:enabled:hover {
+  background: #221d16;
+}
+html[data-theme='nocturne'] .assessment .answer[aria-pressed='true']:enabled {
+  border-color: var(--accent);
+  background: #221c13;
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+html[data-theme='nocturne'] .assessment .answer[aria-pressed='true']:enabled span {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+html[data-theme='nocturne'] .assessment .answer.right {
+  border-color: #5b8a6e;
+  background: #15231a;
+  color: #b5d8bd;
+  box-shadow: inset 0 0 0 1px #5b8a6e;
+}
+html[data-theme='nocturne'] .assessment .answer.right span {
+  border-color: #4e7a60;
+  background: #4e7a60;
+  color: #0e150f;
+}
+html[data-theme='nocturne'] .assessment .answer.wrong {
+  border-color: var(--accent);
+  background: #2a1a12;
+  color: var(--accent-strong);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+html[data-theme='nocturne'] .assessment .answer.wrong span {
+  color: var(--accent-ink);
+}
+html[data-theme='nocturne'] .assessment .feedback {
+  border-left-color: #6f9f82;
+}
+html[data-theme='nocturne'] .assessment .feedback h3,
+html[data-theme='nocturne'] .assessment .review details strong {
+  color: #96c2a7;
+}
+html[data-theme='nocturne'] .assessment .feedback:has(.wrong) {
+  border-left-color: var(--accent);
+}
+html[data-theme='nocturne'] .assessment .review summary::before {
+  color: var(--muted);
+}
+html[data-theme='nocturne'] .assessment .review details[open] summary::before {
+  color: var(--accent-strong);
+  border-color: var(--accent-line);
+}
+
+/* Nocturne workspace chrome */
+html[data-theme='nocturne'] .explorer .backdrop {
+  background:
+    radial-gradient(ellipse 54% 74% at var(--mid) 43%, #2e251a 0%, #1a140f 45%, #0b0907 100%);
+}
+html[data-theme='nocturne'] .explorer .backdrop:after {
+  opacity: 0.28;
+}
+html[data-theme='nocturne'] .explorer .labels {
+  background: #14110dd9;
+}
+html[data-theme='nocturne'] .explorer .labels:hover {
+  background: #1e1812;
+}
+html[data-theme='nocturne'] .explorer .labels[aria-pressed='true'] {
+  background: var(--accent-soft);
+}
+html[data-theme='nocturne'] .explorer .stack,
+html[data-theme='nocturne'] .explorer .camera,
+html[data-theme='nocturne'] .explorer .fullscreen {
+  background: #14110dc7;
+}
+html[data-theme='nocturne'] .explorer .popup {
+  background: #191510;
+}
+html[data-theme='nocturne'] .explorer .tool-panel {
+  background: #17130ff5;
+}
+html[data-theme='nocturne'] .explorer .layers {
+  background: #15120ef2;
+}
+html[data-theme='nocturne'] .explorer .stack .icon {
+  color: #b3a999;
+}
+html[data-theme='nocturne'] .explorer .stack .icon::after {
+  background: #1b1712;
+}
+html[data-theme='nocturne'] .marker button {
+  background: #14110dd9;
+}
+html[data-theme='nocturne'] .marker circle {
+  fill: #14110dd9;
+}
+html[data-theme='nocturne'] .switch:after {
+  background: #d8d0bf;
+}
+html[data-theme='nocturne'] [aria-pressed='true'] .switch:after {
+  background: #1b1408;
+}
+html[data-theme='nocturne'] .explorer .hint {
+  color: #eee6d666;
+}
+html[data-theme='nocturne'] input[type='range']::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px #d8a85a26;
+}
+html[data-theme='nocturne'] .explorer .ring svg {
+  stroke: #eee6d633;
+}
+html[data-theme='nocturne'] .explorer .ring .ring-dash {
+  stroke: #eee6d640;
+}
+html[data-theme='nocturne'] .explorer .ring .ring-axis {
+  stroke: #eee6d61a;
+}
+
+/* --------------------------------------------------------------------------
+   3 · Blueprint
+   Surgical planning sheet · drafting vellum + cobalt ink · technical mono
+   -------------------------------------------------------------------------- */
+
+html[data-theme='blueprint'] {
+  --font-serif: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --grain: none;
+  color-scheme: dark;
+  --bg: #06121b;
+  --text: #e8f0f4;
+  --accent: #7fc4ec;
+  --accent-strong: #b1ddf8;
+  --accent-ink: #061521;
+  --accent-line: #7fc4ec66;
+  --accent-soft: #7fc4ec1a;
+  --muted: #93a9b6;
+  --dim: #6e8591;
+  --line: #e8f0f41f;
+  --line-strong: #e8f0f433;
+  --control-line: #e8f0f430;
+  --surface: #0b1b28;
+  --surface-raised: #102636;
+  --inset: #07141e;
+  --radius: 2px;
+  --ink: var(--text);
+}
+html[data-theme='blueprint'] .editorial,
+html[data-theme='blueprint'] .pages,
+html[data-theme='blueprint'] .assessment,
+html[data-theme='blueprint'] .detail {
+  color-scheme: light;
+  --paper: #e9f0f4;
+  --paper-bright: #f4f8fa;
+  --paper-deep: #dde7ed;
+  --ink: #0c2233;
+  --ink-soft: #334b5c;
+  --text: #0c2233;
+  --accent: #1a5d90;
+  --accent-strong: #12466e;
+  --accent-ink: #f4f9fc;
+  --accent-soft: #1a5d9012;
+  --accent-line: #9dbdd3;
+  --line: #c5d4dc;
+  --line-strong: #9ab1bf;
+  --control-line: #a8bcc8;
+  --muted: #4f6878;
+  --dim: #566671;
+  --surface: #f4f8fa;
+  --inset: #f4f8fa;
+  --radius: 2px;
+  color: var(--ink);
+}
+html[data-theme='blueprint'] .overlay {
+  background: #030a10c7;
+  --accent: #7fc4ec;
+  --accent-strong: #b1ddf8;
+  --accent-ink: #061521;
+  --accent-line: #7fc4ec66;
+  --accent-soft: #7fc4ec1a;
+  --line: #e8f0f41f;
+  --line-strong: #e8f0f433;
+  --control-line: #e8f0f430;
+  --muted: #93a9b6;
+  --dim: #6e8591;
+  --surface: #0b1b28;
+  --inset: #07141e;
+  --text: #e8f0f4;
+}
+html[data-theme='blueprint'] .overlay .panel.dialog {
+  background: #0b1b28;
+}
+html[data-theme='blueprint'] .pages ::selection,
+html[data-theme='blueprint'] .detail ::selection {
+  background: #1a5d9029;
+}
+
+/* Blueprint typography */
+html[data-theme='blueprint'] .brand {
+  font-size: 19px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  gap: 8px;
+}
+html[data-theme='blueprint'] .brand b {
+  font-style: normal;
+  font-weight: 500;
+}
+html[data-theme='blueprint'] .pages h1 {
+  font-weight: 500;
+  font-size: clamp(32px, 3.7vw, 56px);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+}
+html[data-theme='blueprint'] .intro h1 {
+  margin-left: 0;
+}
+html[data-theme='blueprint'] .pages h1 em {
+  font-style: normal;
+}
+html[data-theme='blueprint'] .pages h2,
+html[data-theme='blueprint'] .learning h1,
+html[data-theme='blueprint'] .learn-block h2 {
+  font-weight: 500;
+  font-size: clamp(22px, 2.2vw, 31px);
+  letter-spacing: -0.025em;
+  text-transform: uppercase;
+}
+html[data-theme='blueprint'] .system-copy b,
+html[data-theme='blueprint'] .pathway-title,
+html[data-theme='blueprint'] .mode-card strong {
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+html[data-theme='blueprint'] .system-copy b {
+  font-size: clamp(17px, 1.45vw, 21px);
+}
+html[data-theme='blueprint'] .pathway-title {
+  font-size: clamp(18px, 1.8vw, 23px);
+}
+html[data-theme='blueprint'] .mode-card strong {
+  font-size: clamp(20px, 1.9vw, 25px);
+}
+html[data-theme='blueprint'] .eyebrow,
+html[data-theme='blueprint'] .hero-actions .cta-primary,
+html[data-theme='blueprint'] .cta-link,
+html[data-theme='blueprint'] .text-link,
+html[data-theme='blueprint'] .categories button,
+html[data-theme='blueprint'] .mode-go {
+  font-family: var(--font-mono);
+}
+html[data-theme='blueprint'] .hero-actions .cta-primary {
+  border-radius: 2px;
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+html[data-theme='blueprint'] .mode-go {
+  letter-spacing: 0.1em;
+}
+html[data-theme='blueprint'] .detail-content h1,
+html[data-theme='blueprint'] .study-content h1 {
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  line-height: 1.05;
+}
+html[data-theme='blueprint'] .detail-content h1 {
+  font-size: clamp(30px, 2.5vw, 40px);
+}
+html[data-theme='blueprint'] .assessment h1 {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+}
+html[data-theme='blueprint'] .assessment .study-panel > h2,
+html[data-theme='blueprint'] .overlay .dialog h2 {
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+html[data-theme='blueprint'] .score-big,
+html[data-theme='blueprint'] .assessment .score strong {
+  font-weight: 500;
+  letter-spacing: -0.05em;
+}
+
+/* Blueprint drafting grid */
+html[data-theme='blueprint'] .hero:after {
+  display: block;
+  opacity: 1;
+  mix-blend-mode: normal;
+  background-image:
+    linear-gradient(#1a5d9012 1px, transparent 1px),
+    linear-gradient(90deg, #1a5d9012 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: linear-gradient(to right, transparent, #000 30%, #000 78%, transparent);
+}
+html[data-theme='blueprint'] .home-systems::before {
+  display: none;
+}
+html[data-theme='blueprint'] .explorer .backdrop:after {
+  background-image:
+    linear-gradient(#7fc4ec12 1px, transparent 1px),
+    linear-gradient(90deg, #7fc4ec12 1px, transparent 1px);
+  background-size: 32px 32px;
+  opacity: 1;
+  mix-blend-mode: normal;
+  mask-image: radial-gradient(ellipse 72% 72% at var(--mid) 48%, #000 28%, transparent 82%);
+}
+html[data-theme='blueprint'] .systems-index button:hover,
+html[data-theme='blueprint'] .entry.pathway:hover {
+  background: #e0eaf0;
+}
+html[data-theme='blueprint'] .system-art img {
+  filter: drop-shadow(0 14px 14px rgba(10, 35, 55, 0.16));
+}
+html[data-theme='blueprint'] .plate svg {
+  stroke: #5b7e95;
+}
+html[data-theme='blueprint'] .plate circle {
+  fill: var(--paper-bright);
+}
+
+/* Blueprint workspace chrome */
+html[data-theme='blueprint'] .explorer .backdrop {
+  background:
+    radial-gradient(ellipse 54% 74% at var(--mid) 43%, #17314a 0%, #0d2233 45%, #06121b 100%);
+}
+html[data-theme='blueprint'] .explorer .labels,
+html[data-theme='blueprint'] .explorer .study-launch {
+  background: #081825d9;
+}
+html[data-theme='blueprint'] .explorer .study-launch {
+  background: var(--accent);
+}
+html[data-theme='blueprint'] .explorer .study-launch:hover,
+html[data-theme='blueprint'] .explorer .study-launch[aria-pressed='true'] {
+  background: var(--accent-strong);
+}
+html[data-theme='blueprint'] .explorer .labels:hover {
+  background: #112b3e;
+}
+html[data-theme='blueprint'] .explorer .labels[aria-pressed='true'] {
+  background: var(--accent-soft);
+}
+html[data-theme='blueprint'] .explorer .stack,
+html[data-theme='blueprint'] .explorer .camera,
+html[data-theme='blueprint'] .explorer .fullscreen {
+  background: #081825c7;
+}
+html[data-theme='blueprint'] .explorer .popup {
+  background: #0c1e2c;
+}
+html[data-theme='blueprint'] .explorer .tool-panel {
+  background: #0a1a26f5;
+}
+html[data-theme='blueprint'] .explorer .layers {
+  background: #0b1b28f2;
+}
+html[data-theme='blueprint'] .explorer .stack .icon {
+  color: #9db5c3;
+}
+html[data-theme='blueprint'] .explorer .stack .icon::after {
+  background: #102636;
+}
+html[data-theme='blueprint'] .marker button {
+  background: #081825d9;
+}
+html[data-theme='blueprint'] .marker circle {
+  fill: #081825d9;
+}
+html[data-theme='blueprint'] .switch:after {
+  background: #bcd3e0;
+}
+html[data-theme='blueprint'] [aria-pressed='true'] .switch:after {
+  background: #061521;
+}
+html[data-theme='blueprint'] .explorer .hint {
+  color: #e8f0f466;
+}
+html[data-theme='blueprint'] input[type='range']::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px #7fc4ec26;
+}
+html[data-theme='blueprint'] .explorer .ring svg {
+  stroke: #e8f0f433;
+}
+html[data-theme='blueprint'] .explorer .ring .ring-dash {
+  stroke: #e8f0f440;
+}
+html[data-theme='blueprint'] .explorer .ring .ring-axis {
+  stroke: #e8f0f41a;
+}
+
+/* Theme picker follows the active theme */
+html[data-theme='swiss'] .theme-picker,
+html[data-theme='nocturne'] .theme-picker,
+html[data-theme='blueprint'] .theme-picker {
+  background: var(--surface);
+  border-color: var(--line-strong);
+  color: var(--muted);
+}

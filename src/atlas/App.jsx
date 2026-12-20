@@ -52,6 +52,7 @@ import StudyLab, { Playback } from './StudyLab'
 import { animations } from './models'
 import StructureSearch from './StructureSearch'
 import './editorial.css'
+import './themes.css'
 import {
   Button,
   Card,
@@ -62,6 +63,17 @@ import {
   enterDialog,
   enterPanel,
 } from '../ui/primitives'
+
+const themes = [
+  ['', 'Folio'],
+  ['swiss', 'Swiss clinical'],
+  ['nocturne', 'Nocturne museum'],
+  ['blueprint', 'Blueprint'],
+]
+function themeFromUrl() {
+  const theme = new URLSearchParams(location.search).get('theme') || ''
+  return themes.some(([key]) => key === theme) ? theme : ''
+}
 
 const defaults = {
   id: 'body',
@@ -400,6 +412,24 @@ function push(target) {
 
 function App() {
   const [route, setRoute] = useState(currentRoute)
+  const [theme, setTheme] = useState(themeFromUrl)
+  const [themePicker] = useState(() => new URLSearchParams(location.search).get('themes') === '1')
+  useEffect(() => {
+    if (theme) document.documentElement.dataset.theme = theme
+    else delete document.documentElement.dataset.theme
+  }, [theme])
+  useEffect(() => {
+    const sync = () => setTheme(themeFromUrl())
+    addEventListener('popstate', sync)
+    return () => removeEventListener('popstate', sync)
+  }, [])
+  const chooseTheme = (next) => {
+    const url = new URL(location.href)
+    if (next) url.searchParams.set('theme', next)
+    else url.searchParams.delete('theme')
+    history.replaceState(null, '', url)
+    setTheme(next)
+  }
   const page = ['home', 'library', 'study', 'learning'].includes(route.target) ? route.target : null
   const [index, setIndex] = useState(null)
   const [recent, setRecent] = useStored('recent', [])
@@ -1287,6 +1317,20 @@ function App() {
             </>
           )}
         </Dialog>
+      )}
+      {themePicker && (
+        <div className="theme-picker" role="group" aria-label="Preview design theme">
+          <span>Theme</span>
+          {themes.map(([key, label]) => (
+            <button
+              key={key || 'folio'}
+              aria-pressed={theme === key}
+              onClick={() => chooseTheme(key)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       )}
     </div>
   )
