@@ -67,7 +67,7 @@ export function recognizer() {
 // overlay independent of the atlas WebGL context.
 let glass
 function makeGlass() {
-  const displayScale = 2
+  const displayScale = 4
   const resolution = 2
   const size = 288 * resolution
   const canvas = document.createElement('canvas')
