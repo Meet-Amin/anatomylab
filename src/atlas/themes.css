@@ -75,6 +75,7 @@ html[data-theme='swiss'] {
   --radius: 2px;
   --ink: var(--text);
 }
+html[data-theme='swiss'] .workspace > :is(header, .explorer),
 html[data-theme='swiss'] .editorial,
 html[data-theme='swiss'] .pages,
 html[data-theme='swiss'] .assessment,
@@ -203,63 +204,175 @@ html[data-theme='swiss'] .assessment .score strong {
   letter-spacing: -0.055em;
 }
 
-/* Swiss workspace chrome */
-html[data-theme='swiss'] .explorer .backdrop {
-  background:
-    radial-gradient(ellipse 54% 74% at var(--mid) 43%, #272a28 0%, #171917 45%, #0a0b0a 100%);
+/* Swiss workspace — a continuous light field with a white instrument rail. */
+html[data-theme='swiss'] .workspace {
+  & > :is(header, .explorer) {
+    --bg: #fff;
+    --surface: #fff;
+    --surface-raised: #eef0ef;
+    --inset: #f6f7f6;
+    --line: #e3e5e3;
+    --radius: 8px;
+    --lift: 0 2px 5px #16241b06, 0 6px 18px #16241b08;
+  }
+  & header :is(.icon, .hand-toggle):not([aria-pressed='true']) {
+    color: var(--ink-soft);
+    background: transparent;
+    border-color: transparent;
+  }
+  & .backdrop {
+    background: radial-gradient(ellipse at var(--mid) 45%, #fdfdfc, #eff1ef 85%);
+  }
+  & .ring, & .system::before, & .layers h2 > .lucide, & .labels svg {
+    display: none;
+  }
+  & .explorer aside:not(.assessment) > .panel,
+  & .explorer :is(.popup, .tool-panel, .stack, .camera, .fullscreen, .labels) {
+    background: var(--surface);
+    border-color: var(--line);
+    box-shadow: var(--lift);
+  }
+  & .explorer :is(.stack, .camera, .fullscreen) {
+    border-radius: 12px;
+  }
+  & .explorer :is(.stack, .camera, .fullscreen) .icon {
+    color: var(--ink-soft);
+    border-radius: 8px;
+  }
+  & .explorer .stack .icon.active {
+    color: white;
+    background: #252927;
+    box-shadow: none;
+  }
+  & .explorer .stack .icon::after {
+    background: #252927;
+    color: white;
+    border: none;
+    box-shadow: var(--lift);
+  }
+  & .explorer :is(.study-launch, .labels, .hint, .layer-foot .subtle, .range, .range b),
+  & .explorer .camera > button:not(.icon) {
+    font: 500 12px/1.35 var(--font-sans);
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  & .explorer .hint {
+    color: var(--muted);
+  }
+  & .explorer .study-launch {
+    background: #202421;
+    border-color: transparent;
+    color: white;
+  }
+  & .explorer .study-launch:is(:hover, [aria-pressed='true']) {
+    background: var(--accent);
+  }
+  & .explorer {
+    --labels-w: 96px;
+  }
+  & .explorer .labels {
+    width: var(--labels-w);
+    color: var(--ink);
+  }
+  & .switch {
+    background: #bdc3bf;
+  }
+  & [aria-pressed='true'] .switch {
+    background: var(--ink);
+  }
+  & .switch:after {
+    background: white;
+  }
+  & .layers h2 {
+    font: 600 16px/1.3 var(--font-sans);
+    letter-spacing: -0.025em;
+    text-transform: none;
+    color: var(--ink);
+    border-bottom: 0;
+  }
+  & .layers .count {
+    font: 450 12px var(--font-sans);
+    border: 0;
+    padding: 0;
+  }
+  & .system-list {
+    padding: 0 12px;
+  }
+  & .system {
+    border-radius: 8px;
+    padding-inline: 6px;
+  }
+  & .system-name:not([aria-pressed='true']) {
+    color: var(--ink-soft);
+  }
+  & .system.off .system-name {
+    color: var(--muted);
+  }
+  & .system-image img {
+    filter: drop-shadow(0 2px 3px #16241b18);
+  }
+  & .system.off img {
+    filter: grayscale(1);
+  }
+  & .explorer :is(.system, .stack .icon:not(.active), .camera button, .fullscreen .icon, .labels, .layer-foot .subtle):hover {
+    background: var(--surface-raised);
+    color: var(--ink);
+  }
+  & .layer-foot {
+    --accent: #363b38;
+    --accent-strong: #212523;
+  }
+  & input[type='range'] {
+    background: linear-gradient(to right, var(--accent) var(--percent), var(--line) var(--percent));
+  }
+  & input[type='range']::-webkit-slider-thumb {
+    box-shadow: 0 0 0 2px white;
+  }
+  & .explorer :is(.tool-panel p, .response, .study-content p) {
+    color: var(--ink-soft);
+  }
+  & .marker button {
+    border: none;
+    color: #303632;
+    background: #f7f8f6e6;
+    box-shadow: none;
+    border-radius: 6px;
+  }
+  & .marker path {
+    stroke: #59625c80;
+  }
+  & .marker circle {
+    fill: transparent;
+    stroke: none;
+  }
+  & .marker circle + circle {
+    fill: #303632;
+    stroke: white;
+    stroke-width: 1.5;
+  }
+  & .marker:hover button {
+    color: var(--accent);
+    background: white;
+  }
+  & .marker:hover circle + circle {
+    fill: var(--accent);
+  }
 }
-html[data-theme='swiss'] .explorer .backdrop:after {
-  opacity: 0.16;
+@media (min-width: 1200px) {
+  html[data-theme='swiss'] .workspace .search {
+    background: var(--inset);
+    border-color: transparent;
+  }
 }
-html[data-theme='swiss'] .explorer .labels,
-html[data-theme='swiss'] .explorer .study-launch,
-html[data-theme='swiss'] .explorer .stack,
-html[data-theme='swiss'] .explorer .camera,
-html[data-theme='swiss'] .explorer .fullscreen {
-  background: #111311d9;
-}
-html[data-theme='swiss'] .explorer .study-launch {
-  background: var(--accent);
-}
-html[data-theme='swiss'] .explorer .study-launch:hover,
-html[data-theme='swiss'] .explorer .study-launch[aria-pressed='true'] {
-  background: var(--accent-strong);
-}
-html[data-theme='swiss'] .explorer .labels:hover {
-  background: #1a1d1a;
-}
-html[data-theme='swiss'] .explorer .labels[aria-pressed='true'] {
-  background: var(--accent-soft);
-}
-html[data-theme='swiss'] .explorer .popup {
-  background: #151715;
-}
-html[data-theme='swiss'] .explorer .tool-panel {
-  background: #111311f5;
-}
-html[data-theme='swiss'] .explorer .layers {
-  background: #111311f2;
-}
-html[data-theme='swiss'] .explorer .stack .icon {
-  color: #aeb0a9;
-}
-html[data-theme='swiss'] .explorer .stack .icon::after {
-  background: #181b18;
-}
-html[data-theme='swiss'] .marker button {
-  background: #101210d9;
-}
-html[data-theme='swiss'] .marker circle {
-  fill: #101210d9;
-}
-html[data-theme='swiss'] .switch:after {
-  background: #d5d4cc;
-}
-html[data-theme='swiss'] [aria-pressed='true'] .switch:after {
-  background: #170906;
-}
-html[data-theme='swiss'] .explorer .hint {
-  color: #f3f1ea66;
+@media (max-width: 400px) {
+  html[data-theme='swiss'] .explorer .camera {
+    left: var(--pad);
+    transform: none;
+  }
+  html[data-theme='swiss'] .explorer .camera > button:not(.icon) {
+    min-width: 0;
+    padding-inline: 5px;
+  }
 }
 
 /* --------------------------------------------------------------------------
