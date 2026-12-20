@@ -144,6 +144,8 @@ function makeGlass() {
       // View the opposite side without mirroring the on-screen gesture.
       z: size - (z - middle.z) * scale,
     }))
+    // Lift the displayed thumb gradually from its base to the tip.
+    for (let i = 2; i <= 4; i++) p[i].y -= (i - 1) * 1.5 * resolution
     // Fan the metacarpals out from a narrower wrist across the palm.
     for (let j = 0; j <= 9; j++) {
       const gap = Math.min(2, Math.floor(j / 3))
