@@ -13,7 +13,11 @@ export function atlasMotion(api) {
   return (frames, time, { width, height, aspect }) => {
     const cameraWidth = 720 * aspect
     const cameraFrames = frames.map((hand) =>
-      hand.map((p) => ({ x: (p.x * cameraWidth) / width, y: (p.y * 720) / height })),
+      hand.map((p) => ({
+        x: (p.x * cameraWidth) / width,
+        y: (p.y * 720) / height,
+        z: ((p.z ?? 0) * cameraWidth) / width,
+      })),
     )
     const frame = recognize(cameraFrames, time)
     const { mode, span, interrupted } = frame
@@ -23,10 +27,10 @@ export function atlasMotion(api) {
       y: clamp(((p.y / 720 - 0.08) * height) / 0.72, 1, height - 2),
     })
     const anchor = frame.anchor && display(frame.anchor)
-    const hands = frame.hands.map((hand) => {
-      const points = hand.points.map(display)
-      return { ...hand, points, tip: points[8] }
-    })
+    // Only the interaction anchors belong in clamped screen space.
+    const hands = frame.hands.map(({ points, tip, palm }) => ({
+      points, tip: display(tip), palm: display(palm),
+    }))
     if (mode !== 'point') {
       releasedAt ??= time
       if (time - releasedAt > 220) locked = null

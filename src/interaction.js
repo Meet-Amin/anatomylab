@@ -173,7 +173,7 @@ export async function hands(video, update, failed, signal) {
       if (data.error) return fail()
       update(
         data.landmarks.map((hand) =>
-          hand.map((p) => ({ x: (1 - p.x) * innerWidth, y: p.y * innerHeight })),
+          hand.map((p) => ({ x: (1 - p.x) * innerWidth, y: p.y * innerHeight, z: -p.z * innerWidth })),
         ),
         performance.now(),
       )
