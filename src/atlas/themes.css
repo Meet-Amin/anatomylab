@@ -53,33 +53,32 @@
    Bright teaching-hospital journal · Inter display · signal red · neutral black
    -------------------------------------------------------------------------- */
 
-html[data-theme='swiss'] {
+html[data-theme='swiss'],
+html[data-theme='swiss'] :is(.detail, .overlay) {
   --font-serif: 'Inter Variable', 'Inter', system-ui, sans-serif;
   --grain: none;
   color-scheme: dark;
-  --bg: #0c0d0c;
-  --text: #f3f1ea;
-  --accent: #ff5b3d;
-  --accent-strong: #ff7d63;
-  --accent-ink: #170906;
-  --accent-line: #ff5b3d66;
-  --accent-soft: #ff5b3d1c;
-  --muted: #a6a9a1;
-  --dim: #7f837b;
-  --line: #f3f1ea1f;
-  --line-strong: #f3f1ea33;
-  --control-line: #f3f1ea30;
-  --surface: #131513;
-  --surface-raised: #181b18;
-  --inset: #0b0d0c;
+  --bg: #151e26;
+  --text: #f1f4f5;
+  --accent: #ff9179;
+  --accent-strong: #ffb09a;
+  --accent-ink: #291814;
+  --accent-line: #ff917966;
+  --accent-soft: #ff91791a;
+  --muted: #b8c7d0;
+  --dim: #98aab7;
+  --line: #d3e7f21c;
+  --line-strong: #d3e7f239;
+  --control-line: #d3e7f242;
+  --surface: #1c2934;
+  --surface-raised: #30424f;
+  --inset: #14212b;
   --radius: 2px;
   --ink: var(--text);
 }
-html[data-theme='swiss'] .workspace > :is(header, .explorer),
 html[data-theme='swiss'] .editorial,
 html[data-theme='swiss'] .pages,
-html[data-theme='swiss'] .assessment,
-html[data-theme='swiss'] .detail {
+html[data-theme='swiss'] .assessment {
   color-scheme: light;
   --paper: #f1f2ee;
   --paper-bright: #fbfbf8;
@@ -103,23 +102,10 @@ html[data-theme='swiss'] .detail {
   color: var(--ink);
 }
 html[data-theme='swiss'] .overlay {
-  background: #070807c7;
-  --accent: #ff5b3d;
-  --accent-strong: #ff7d63;
-  --accent-ink: #170906;
-  --accent-line: #ff5b3d66;
-  --accent-soft: #ff5b3d1c;
-  --line: #f3f1ea1f;
-  --line-strong: #f3f1ea33;
-  --control-line: #f3f1ea30;
-  --muted: #a6a9a1;
-  --dim: #7f837b;
-  --surface: #151715;
-  --inset: #0c0e0d;
-  --text: #f3f1ea;
+  background: #0b151dc7;
 }
 html[data-theme='swiss'] .overlay .panel.dialog {
-  background: #121412;
+  background: var(--surface);
 }
 html[data-theme='swiss'] .pages ::selection,
 html[data-theme='swiss'] .detail ::selection {
@@ -204,16 +190,15 @@ html[data-theme='swiss'] .assessment .score strong {
   letter-spacing: -0.055em;
 }
 
-/* Swiss workspace — a continuous light field with a white instrument rail. */
+/* Swiss workspace — slate drafting field and coral instrument accents. */
 html[data-theme='swiss'] .workspace {
-  & > :is(header, .explorer) {
-    --bg: #fff;
-    --surface: #fff;
-    --surface-raised: #eef0ef;
-    --inset: #f6f7f6;
-    --line: #e3e5e3;
+  & > :is(header, .explorer), & .detail {
+    --paper: var(--surface);
+    --paper-deep: var(--inset);
+    --paper-bright: var(--surface-raised);
+    --ink-soft: #d4dfe5;
     --radius: 8px;
-    --lift: 0 2px 5px #16241b06, 0 6px 18px #16241b08;
+    --lift: 0 6px 24px #08152129;
   }
   & header :is(.icon, .hand-toggle):not([aria-pressed='true']) {
     color: var(--ink-soft);
@@ -221,9 +206,30 @@ html[data-theme='swiss'] .workspace {
     border-color: transparent;
   }
   & .backdrop {
-    background: radial-gradient(ellipse at var(--mid) 45%, #fdfdfc, #eff1ef 85%);
+    background: radial-gradient(ellipse 62% 85% at var(--mid) 44%, #506876, #354c5b 46%, #22323f 95%);
   }
-  & .ring, & .system::before, & .layers h2 > .lucide, & .labels svg {
+  & .explorer .backdrop::after {
+    background: radial-gradient(circle, #e1f1ff33 0.8px, transparent 1px) center / 24px 24px;
+    mask-image: radial-gradient(ellipse at var(--mid) 45%, transparent 12%, #000 70%);
+    opacity: 0.65;
+    mix-blend-mode: normal;
+  }
+  & .explorer .ring:not([hidden]) {
+    top: 50%;
+    width: min(72%, 68vh);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 1px solid #d3e7f22b;
+  }
+  & .ring::before {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    border-radius: 50%;
+    background: repeating-conic-gradient(#d3e7f250 0deg 0.25deg, transparent 0.25deg 3deg);
+    mask-image: radial-gradient(closest-side, transparent calc(100% - 5px), black calc(100% - 4px));
+  }
+  & .ring svg, & .system::before, & .layers h2 > .lucide, & .labels svg {
     display: none;
   }
   & .explorer aside:not(.assessment) > .panel,
@@ -240,12 +246,12 @@ html[data-theme='swiss'] .workspace {
     border-radius: 8px;
   }
   & .explorer .stack .icon.active {
-    color: white;
-    background: #252927;
+    color: var(--accent);
+    background: var(--accent-soft);
     box-shadow: none;
   }
   & .explorer .stack .icon::after {
-    background: #252927;
+    background: var(--inset);
     color: white;
     border: none;
     box-shadow: var(--lift);
@@ -260,12 +266,13 @@ html[data-theme='swiss'] .workspace {
     color: var(--muted);
   }
   & .explorer .study-launch {
-    background: #202421;
+    background: var(--accent);
     border-color: transparent;
-    color: white;
+    color: var(--accent-ink);
+    font-weight: 650;
   }
   & .explorer .study-launch:is(:hover, [aria-pressed='true']) {
-    background: var(--accent);
+    background: var(--accent-strong);
   }
   & .explorer {
     --labels-w: 96px;
@@ -275,13 +282,13 @@ html[data-theme='swiss'] .workspace {
     color: var(--ink);
   }
   & .switch {
-    background: #bdc3bf;
+    background: #51636e;
   }
   & [aria-pressed='true'] .switch {
-    background: var(--ink);
+    background: var(--accent);
   }
   & .switch:after {
-    background: white;
+    background: var(--inset);
   }
   & .layers h2 {
     font: 600 16px/1.3 var(--font-sans);
@@ -308,8 +315,10 @@ html[data-theme='swiss'] .workspace {
   & .system.off .system-name {
     color: var(--muted);
   }
-  & .system-image img {
-    filter: drop-shadow(0 2px 3px #16241b18);
+  & .system-image {
+    background: #cbe1f00b;
+    border-radius: 9px;
+    padding: 2px;
   }
   & .system.off img {
     filter: grayscale(1);
@@ -319,43 +328,55 @@ html[data-theme='swiss'] .workspace {
     color: var(--ink);
   }
   & .layer-foot {
-    --accent: #363b38;
-    --accent-strong: #212523;
+    --accent: #b6cad6;
+    --accent-strong: #d7e5ed;
   }
   & input[type='range'] {
     background: linear-gradient(to right, var(--accent) var(--percent), var(--line) var(--percent));
   }
   & input[type='range']::-webkit-slider-thumb {
-    box-shadow: 0 0 0 2px white;
+    box-shadow: 0 0 0 2px var(--surface);
   }
   & .explorer :is(.tool-panel p, .response, .study-content p) {
     color: var(--ink-soft);
   }
   & .marker button {
     border: none;
-    color: #303632;
-    background: #f7f8f6e6;
+    color: var(--text);
+    background: #192a36a6;
     box-shadow: none;
     border-radius: 6px;
   }
   & .marker path {
-    stroke: #59625c80;
+    stroke: #dbe9f299;
   }
   & .marker circle {
     fill: transparent;
     stroke: none;
   }
   & .marker circle + circle {
-    fill: #303632;
-    stroke: white;
+    fill: var(--inset);
+    stroke: var(--text);
     stroke-width: 1.5;
   }
   & .marker:hover button {
     color: var(--accent);
-    background: white;
+    background: var(--inset);
   }
   & .marker:hover circle + circle {
     fill: var(--accent);
+  }
+}
+@media (min-width: 801px) {
+  html[data-theme='swiss'] .explorer aside:has(.layers, .detail) {
+    inset: 18px auto 18px 18px;
+    width: calc(var(--side) - 18px);
+    height: auto;
+  }
+  html[data-theme='swiss'] .explorer aside > .panel:is(.layers, .detail) {
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: #172530e6;
   }
 }
 @media (min-width: 1200px) {
