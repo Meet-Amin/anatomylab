@@ -67,7 +67,7 @@ export function recognizer() {
 // overlay independent of the atlas WebGL context.
 let glass
 function makeGlass() {
-  const displayScale = 4
+  const displayScale = 3
   const resolution = 2
   const size = 288 * resolution
   const canvas = document.createElement('canvas')
@@ -141,7 +141,8 @@ function makeGlass() {
     const p = points.map(({ x, y, z }) => ({
       x: size / 2 + (x - middle.x) * scale,
       y: size / 2 + (y - middle.y) * scale,
-      z: size + (z - middle.z) * scale,
+      // View the opposite side without mirroring the on-screen gesture.
+      z: size - (z - middle.z) * scale,
     }))
     // Fan the metacarpals out from a narrower wrist across the palm.
     for (let j = 0; j <= 9; j++) {
